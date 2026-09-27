@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EternalSundari | Premium Women's Fashion</title>
+  <meta name="description"
+    content="Discover timeless elegance with EternalSundari. Explore luxury women's fashion collections crafted for confidence, beauty, and modern sophistication.">
+
+  <!-- Open Graph -->
+  <meta property="og:title" content="EternalSundari | Premium Women's Fashion">
+  <meta property="og:description"
+    content="Discover timeless elegance with EternalSundari. Explore luxury women's fashion collections crafted for confidence, beauty, and modern sophistication.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://images.unsplash.com/photo-1490481651871-ab68de25d43d?w=1200&q=80">
+  <meta property="og:site_name" content="EternalSundari">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <link rel="icon"
+    href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22 font-family=%22Georgia,serif%22>E</text></svg>">
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700&family=Cinzel:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@300;400;500;600&display=swap"
+    rel="stylesheet">
+
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="css/cart-drawer.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css">
+</head>
+
+<body>
+
+  <!-- CUSTOM CURSOR (desktop only, injected/controlled via JS) -->
+  <div class="cursor-dot" aria-hidden="true"></div>
+  <div class="cursor-ring" aria-hidden="true"></div>
+
+  <!-- PRELOADER -->
+  <div class="preloader" id="preloader">
+    <span class="preloader-mark">ES</span>
+  </div>
+
+  <!-- NAV -->
+  <header class="site-header" id="siteHeader">
+
+    <div class="header-inner">
+
+      <!-- LEFT: Circular Logo Pill + Brand Name beside it -->
+      <div class="brand-group">
+        <a href="#hero" class="brand-mark" aria-label="Eternal Sundari home">
+          <img class="brand-logo" src="assets/main_logo.png" alt="Eternal Sundari">
+        </a>
+        <a href="#hero" class="brand-name" aria-label="Eternal Sundari home">Eternal Sundari</a>
+      </div>
+
+      <!-- CENTRE: Floating Nav Pill -->
+      <nav class="primary-nav" id="primaryNav">
+        <a href="#collections">Collections</a>
+        <a href="#story">Our Story</a>
+        <a href="#lookbook">Lookbook</a>
+        <a href="#arrivals">New Arrivals</a>
+        <a href="#contact">Contact</a>
+      </nav>
+
+      <!-- RIGHT: Icon buttons + mobile toggle -->
+      <div class="header-actions">
+        <button class="icon-btn" id="searchToggle" aria-label="Search">
+          <img src="assets/nav-icons/search.png" alt="Search" class="nav-icon">
+        </button>
+        <button class="icon-btn" id="wishlistToggle" aria-label="View wishlist">
+          <img src="assets/nav-icons/favorite.png" alt="Wishlist" class="nav-icon">
+        </button>
+        <button class="icon-btn" id="cartToggle" aria-label="View cart">
+          <img src="assets/nav-icons/cart.png" alt="Cart" class="nav-icon">
+        </button>
+        <button class="icon-btn" id="accountToggle" aria-label="Account">
+          <img src="assets/nav-icons/profile.png" alt="Account" class="nav-icon">
+        </button>
+        <button class="menu-toggle" id="menuToggle" aria-label="Open menu" aria-expanded="false">
+          <img src="assets/nav-icons/menu.png" alt="Menu" class="nav-icon nav-icon--menu">
+        </button>
+      </div>
+
+    </div>
+  </header>
+
+  <!-- MOBILE MENU -->
+  <div class="mobile-menu" id="mobileMenu">
+    <nav>
+      <a href="#collections">Collections</a>
+      <a href="#story">Our Story</a>
+      <a href="#lookbook">Lookbook</a>
+      <a href="#arrivals">New Arrivals</a>
+      <a href="#contact">Contact</a>
+    </nav>
+    <p class="mobile-menu-tag">Where Elegance Meets Eternity</p>
+  </div>
+
+  <main id="smooth-wrapper">
+    <div id="smooth-content">
+
+      <!-- SECTION 1 — HERO -->
+      <section class="hero" id="hero">
+        <video class="hero-video" autoplay muted loop playsinline poster="./assets/hero-bg.png">
+          <source src="https://cdn.coverr.co/videos/coverr-a-woman-walking-in-slow-motion-2631/1080p.mp4"
+            type="video/mp4">
+        </video>
+        <!-- <div class="hero-overlay"></div> -->
+
+        <div class="hero-content">
+          <!-- <img class="hero-logo" src="assets/main_logo.png" alt="EternalSundari" data-reveal> -->
+          <!-- <p class="hero-label" data-reveal>EternalSundari Collection 2026</p> -->
+          <h1 class="hero-heading">
+            <span class="line" data-line>Where Elegance</span>
+            <span class="line" data-line>Meets Eternity</span>
+          </h1>
+          <p class="hero-sub" data-reveal>Timeless fashion crafted for the modern woman.</p>
+
+          <div class="hero-actions" data-reveal>
+            <a href="#arrivals" class="btn btn-primary magnetic">Shop Collection</a>
+            <a href="#lookbook" class="btn btn-primary magnetic">Explore Lookbook</a>
+          </div>
+        </div>
+      </section>
+
+      <!-- ANNOUNCEMENT BAR — appears after hero -->
+      <div class="announcement-bar" aria-label="Store announcements">
+        <p class="announcement-message" id="announcementMessage" aria-live="polite">Free shipping available</p>
+      </div>
+
+      <!-- SECTION 2 — FEATURED COLLECTIONS -->
+      <section class="collections" id="collections">
+        <div class="section-head container">
+          <h2 class="section-heading">Featured Collections</h2>
+          <p class="section-sub">Four expressions of the EternalSundari woman — chosen for every mood, every occasion.
+          </p>
+        </div>
+
+        <div class="collections-grid container">
+          <article class="collection-card" data-tilt>
+            <a href="collection.html?category=sarees" class="collection-media">
+              <img src="assets/traditional.jpg" alt="Sarees collection" loading="lazy">
+            </a>
+            <div class="collection-info">
+              <h3>Sarees</h3>
+              <p class="collection-count"><span data-category-count="Sarees">Curated Pieces</span></p>
+              <a href="collection.html?category=sarees" class="text-link">View Collection</a>
+            </div>
+          </article>
+
+          <article class="collection-card" data-tilt>
+            <a href="collection.html?category=kurtis" class="collection-media">
+              <img src="assets/casual.jpg" alt="Kurtis collection" loading="lazy">
+            </a>
+            <div class="collection-info">
+              <h3>Kurtis</h3>
+              <p class="collection-count"><span data-category-count="Kurtis">Curated Pieces</span></p>
+              <a href="collection.html?category=kurtis" class="text-link">View Collection</a>
+            </div>
+          </article>
+
+          <article class="collection-card" data-tilt>
+            <a href="collection.html?category=western-wear" class="collection-media">
+              <img src="assets/premium.jpg" alt="Western Wear collection" loading="lazy">
+            </a>
+            <div class="collection-info">
+              <h3>Western Wear</h3>
+              <p class="collection-count"><span data-category-count="Western Wear">Curated Pieces</span></p>
+              <a href="collection.html?category=western-wear" class="text-link">View Collection</a>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- SECTION 3 — BRAND STORY -->
+      <section class="story" id="story">
+        <div class="story-grid container">
+          <div class="story-media">
+            <img src="assets/story-founder.png" alt="EternalSundari founder in traditional saree" loading="lazy"
+              data-parallax>
+          </div>
+          <div class="story-copy">
+            <h2 class="section-heading">The Story Behind EternalSundari</h2>
+            <p>EternalSundari began with a simple belief: that elegance shouldn't fade with the seasons. What started as
+              a small atelier has grown into a house devoted to timeless silhouettes, considered fabrics, and clothing
+              that moves with the women who wear it.</p>
+            <p>Every piece we make is built to outlast trend cycles — designed for the woman who values grace over
+              noise, and confidence over comparison. This is fashion as a quiet form of self-respect, made to be worn
+              for years, not seasons.</p>
+            <a href="#story" class="text-link">Read Our Full Story</a>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 4 — LOOKBOOK -->
+      <section class="lookbook" id="lookbook">
+        <div class="section-head container">
+          <h2 class="section-heading">Luxury Lookbook</h2>
+          <p class="section-sub">A visual journal of the collection, styled for real life.</p>
+        </div>
+
+        <div class="lookbook-grid container" id="lookbookGrid">
+          <figure class="lookbook-item span-tall" data-lightbox>
+            <img src="assets/luxury-book/casual-wear-01.png" alt="Lookbook look 1" loading="lazy">
+          </figure>
+          <figure class="lookbook-item" data-lightbox>
+            <img src="assets/luxury-book/saree-01.jpg" alt="Lookbook look 2" loading="lazy">
+          </figure>
+          <figure class="lookbook-item span-wide" data-lightbox>
+            <img src="assets/luxury-book/default-image-01.jpg" alt="Lookbook look 3" loading="lazy">
+          </figure>
+          <figure class="lookbook-item" data-lightbox>
+            <img src="assets/luxury-book/traditional-wear-01.jpg" alt="Lookbook look 6" loading="lazy">
+          </figure>
+          <figure class="lookbook-item span-tall" data-lightbox>
+            <img src="assets/luxury-book/casual-wear-02.png" alt="Lookbook look 5" loading="lazy">
+          </figure>
+          <figure class="lookbook-item" data-lightbox>
+            <img src="assets/luxury-book/casual-wear-03.png" alt="Lookbook look 4" loading="lazy">
+          </figure>
+          <figure class="lookbook-item span-wide" data-lightbox>
+            <img src="assets/luxury-book/collection-01.png" alt="Lookbook look 3" loading="lazy">
+          </figure>
+          <figure class="lookbook-item" data-lightbox>
+            <img src="assets/luxury-book/traditional-wear-02.jpg" alt="Lookbook look 2" loading="lazy">
+          </figure>
+        </div>
+
+        <div class="lightbox" id="lightbox">
+          <button class="lightbox-close" id="lightboxClose" aria-label="Close">&times;</button>
+          <img src="" alt="" id="lightboxImg">
+        </div>
+      </section>
+
+      <!-- SECTION 5 — NEW ARRIVALS -->
+      <section class="arrivals" id="arrivals">
+        <div class="section-head container">
+          <h2 class="section-heading">New Arrivals</h2>
+          <p class="section-sub">Fresh from the atelier — this week's edit.</p>
+        </div>
+
+        <div class="arrivals-grid container">
+
+          <article class="product-card">
+            <div class="product-media">
+              <a href="pages/product.html?slug=noor-draped-cape-evening-gown">
+                <img src="assets/luxury-book/casual-wear-01.png" alt="Noor Draped Cape Evening Gown" loading="lazy">
+              </a>
+              <a href="pages/product.html?slug=noor-draped-cape-evening-gown" class="quick-view">Quick View</a>
+            </div>
+            <div class="product-info">
+              <h3><a href="pages/product.html?slug=noor-draped-cape-evening-gown">Noor Draped Cape Evening Gown</a></h3>
+              <p class="price">&#8377;32,000</p>
+            </div>
+          </article>
+
+          <article class="product-card">
+            <div class="product-media">
+              <a href="pages/product.html?slug=gulmohar-chanderi-anarkali-kurti-set">
+                <img src="assets/luxury-book/traditional-wear-02.jpg" alt="Gulmohar Chanderi Anarkali Kurti Set" loading="lazy">
+              </a>
+              <a href="pages/product.html?slug=gulmohar-chanderi-anarkali-kurti-set" class="quick-view">Quick View</a>
+            </div>
+            <div class="product-info">
+              <h3><a href="pages/product.html?slug=gulmohar-chanderi-anarkali-kurti-set">Gulmohar Chanderi Anarkali Kurti Set</a></h3>
+              <p class="price">&#8377;14,200</p>
+            </div>
+          </article>
+
+          <article class="product-card">
+            <div class="product-media">
+              <a href="pages/product.html?slug=maharani-crimson-banarasi-silk-saree">
+                <img src="assets/luxury-book/saree-01.jpg" alt="Maharani Crimson Banarasi Silk Saree" loading="lazy">
+              </a>
+              <a href="pages/product.html?slug=maharani-crimson-banarasi-silk-saree" class="quick-view">Quick View</a>
+            </div>
+            <div class="product-info">
+              <h3><a href="pages/product.html?slug=maharani-crimson-banarasi-silk-saree">Maharani Crimson Banarasi Silk Saree</a></h3>
+              <p class="price">&#8377;28,500</p>
+            </div>
+          </article>
+
+          <article class="product-card">
+            <div class="product-media">
+              <a href="collection.html">
+                <img src="assets/luxury-book/saree-02.png" alt="Eterna Heritage Weaves" loading="lazy">
+              </a>
+              <a href="collection.html" class="quick-view">View All</a>
+            </div>
+            <div class="product-info">
+              <h3><a href="collection.html">Eterna Heritage Weaves</a></h3>
+              <p class="price">Explore Collection</p>
+            </div>
+          </article>
+
+        </div>
+      </section>
+
+      <!-- SECTION 6 — TESTIMONIALS -->
+      <section class="testimonials">
+        <div class="section-head container">
+          <h2 class="section-heading">What Our Women Say</h2>
+        </div>
+
+        <div class="swiper testimonial-swiper container">
+          <div class="swiper-wrapper">
+
+            <div class="swiper-slide">
+              <div class="testimonial-card">
+                <p class="quote">"Every piece feels considered. I've had my Amara gown for two years and it still turns
+                  heads exactly the way it did the first time I wore it."</p>
+                <div class="testimonial-meta">
+                  <span class="name">Priya Nair</span>
+                  <span class="location">Hyderabad, India</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="swiper-slide">
+              <div class="testimonial-card">
+                <p class="quote">"The tailoring is unlike anything I've bought locally. It's rare to find a brand this
+                  consistent between what you see online and what arrives."</p>
+                <div class="testimonial-meta">
+                  <span class="name">Ananya Rao</span>
+                  <span class="location">Bengaluru, India</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="swiper-slide">
+              <div class="testimonial-card">
+                <p class="quote">"EternalSundari is my go-to for anything formal now. The Eterna Saree got more
+                  compliments at my sister's wedding than the bride's outfit, almost."</p>
+                <div class="testimonial-meta">
+                  <span class="name">Meera Iyer</span>
+                  <span class="location">Chennai, India</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="swiper-slide">
+              <div class="testimonial-card">
+                <p class="quote">"Soft fabrics, sharp fit, and packaging that already feels like a gift. This brand
+                  understands what luxury actually means."</p>
+                <div class="testimonial-meta">
+                  <span class="name">Kavya Reddy</span>
+                  <span class="location">Mumbai, India</span>
+                </div>
+              </div>
+            </div>
+
+          </div>
+          <div class="swiper-pagination"></div>
+        </div>
+      </section>
+
+      <!-- SECTION 7 — INSTAGRAM -->
+      <section class="instagram">
+        <div class="section-head container">
+          <h2 class="section-heading">Follow Our Journey</h2>
+          <a href="#" class="text-link">@EternalSundari</a>
+        </div>
+
+        <div class="instagram-grid">
+          <div class="insta-item"><img src="https://images.unsplash.com/photo-1445205170230-053b83016050?w=500&q=80"
+              alt="Instagram post" loading="lazy"></div>
+          <div class="insta-item"><img src="https://images.unsplash.com/photo-1552374196-1ab2a1c593e8?w=500&q=80"
+              alt="Instagram post" loading="lazy"></div>
+          <div class="insta-item"><img src="https://images.unsplash.com/photo-1490481651871-ab68de25d43d?w=500&q=80"
+              alt="Instagram post" loading="lazy"></div>
+          <div class="insta-item"><img src="https://images.unsplash.com/photo-1469334031218-e382a71b716b?w=500&q=80"
+              alt="Instagram post" loading="lazy"></div>
+          <div class="insta-item"><img src="https://images.unsplash.com/photo-1515372039744-b8f02a3ae446?w=500&q=80"
+              alt="Instagram post" loading="lazy"></div>
+          <div class="insta-item"><img src="https://images.unsplash.com/photo-1594633312681-425c7b97ccd1?w=500&q=80"
+              alt="Instagram post" loading="lazy"></div>
+        </div>
+      </section>
+
+      <!-- SECTION 8 — NEWSLETTER -->
+      <section class="newsletter">
+        <div class="newsletter-card container">
+          <h2 class="section-heading">Join the Eternal Circle</h2>
+          <p>Early access to new collections, private previews, and stories from the atelier — straight to your inbox.
+          </p>
+          <form class="newsletter-form" id="newsletterForm">
+            <input type="email" placeholder="Email Address" required aria-label="Email Address">
+            <button type="submit" class="btn btn-primary magnetic">Subscribe</button>
+          </form>
+          <p class="newsletter-note" id="newsletterNote" aria-live="polite"></p>
+        </div>
+      </section>
+
+      <!-- SECTION 9 — FOOTER -->
+      <footer class="site-footer" id="contact">
+        <div class="footer-top container">
+          <div class="footer-brand">
+            <a href="#hero" class="footer-brand-mark footer-logo-link" aria-label="Eternal Sundari home">
+              <img class="footer-logo" src="assets/main_logo.png" alt="Eternal Sundari">
+              <span class="footer-brand-name">
+                <span class="brand-line">Eternal</span>
+                <span class="brand-line">Sundari</span>
+              </span>
+            </a>
+            <p>Where Elegance Meets Eternity</p>
+          </div>
+
+          <div class="footer-links">
+            <div class="footer-col">
+              <h4>Explore</h4>
+              <a href="#hero">Home</a>
+              <a href="#collections">Collections</a>
+              <a href="#story">About</a>
+              <a href="#contact">Contact</a>
+            </div>
+            <div class="footer-col">
+              <h4>Follow</h4>
+              <a href="#">Instagram</a>
+              <a href="#">WhatsApp</a>
+
+            </div>
+            <div class="footer-col">
+              <h4>Legal</h4>
+              <a href="#">Privacy Policy</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="footer-bottom container">
+          <p>&copy; 2026 EternalSundari. All Rights Reserved.</p>
+        </div>
+      </footer>
+
+    </div>
+  </main>
+
+  <!-- Scripts -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+  <script src="https://unpkg.com/lenis@1.1.13/dist/lenis.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
+  <script src="script.js"></script>
+  <script type="module" src="js/modules/headerBadges.js"></script>
+  <script type="module" src="js/modules/cartDrawer.js"></script>
+  <script type="module">
+    import { productStore } from './js/stores/ProductStore.js';
+    productStore.getAllProducts().then(products => {
+      const counts = {};
+      products.forEach(p => {
+        const cat = p.category?.toLowerCase();
+        if (cat) counts[cat] = (counts[cat] || 0) + 1;
+      });
+      document.querySelectorAll('[data-category-count]').forEach(el => {
+        const cat = el.dataset.categoryCount.toLowerCase();
+        const qty = counts[cat] || 0;
+        el.textContent = `${qty} ${qty === 1 ? 'Curated Piece' : 'Curated Pieces'}`;
+      });
+    }).catch(err => console.warn('[Collections] Category count sync:', err));
+  </script>
+</body>
+
+</html>

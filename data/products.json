@@ -1,0 +1,163 @@
+[
+  {
+    "id": "prod_sar_001",
+    "sku": "ES-SAR-001",
+    "name": "Maharani Crimson Banarasi Silk Saree",
+    "slug": "maharani-crimson-banarasi-silk-saree",
+    "category": "Sarees",
+    "subcategory": "Banarasi Silk",
+    "brand": "Eternal Sundari",
+    "description": "Handcrafted with immaculate precision by master artisans in Varanasi, the Maharani Crimson Saree is woven from pure Mulberry katan silk. Adorned with intricate antique zari kadwa floral motifs across the drape and a lavishly woven pallu depicting royal Indian heritage motifs, this heirloom piece exudes regal grace for high occasions.",
+    "shortDescription": "Pure katan Banarasi silk saree handwoven with antique gold zari floral jall and an ornate pallu.",
+    "price": 28500,
+    "comparePrice": 34000,
+    "discountPercentage": 16,
+    "currency": "INR",
+    "images": [
+      "/assets/luxury-book/saree-01.jpg",
+      "/assets/luxury-book/saree-02.png",
+      "/assets/luxury-book/traditional-wear-01.jpg"
+    ],
+    "thumbnail": "/assets/luxury-book/saree-01.jpg",
+    "colors": [
+      {
+        "name": "Crimson Red",
+        "hex": "#8B0000",
+        "code": "RED"
+      },
+      {
+        "name": "Royal Emerald",
+        "hex": "#097969",
+        "code": "GRN"
+      }
+    ],
+    "sizes": ["Free Size"],
+    "stockByVariant": {
+      "ES-SAR-001-RED-FS": 6,
+      "ES-SAR-001-GRN-FS": 4
+    },
+    "tags": ["bridal", "heritage", "handloom", "banarasi", "silk"],
+    "fabric": "100% Pure Katan Mulberry Silk",
+    "occasion": "Bridal & Wedding Reception",
+    "careInstructions": "Strictly Dry Clean Only. Store wrapped in pure unbleached muslin cloth away from direct sunlight.",
+    "featured": true,
+    "bestseller": true,
+    "newArrival": false,
+    "active": true,
+    "seoTitle": "Maharani Crimson Banarasi Silk Saree | Eternal Sundari",
+    "seoDescription": "Buy authentic handloom Banarasi silk saree in Crimson Red with antique gold zari weaving. Heirloom luxury from Eternal Sundari.",
+    "createdAt": "2026-08-15T10:00:00.000Z",
+    "updatedAt": "2026-09-20T14:30:00.000Z"
+  },
+  {
+    "id": "prod_krt_002",
+    "sku": "ES-KRT-002",
+    "name": "Gulmohar Chanderi Anarkali Kurti Set",
+    "slug": "gulmohar-chanderi-anarkali-kurti-set",
+    "category": "Kurtis",
+    "subcategory": "Anarkali Sets",
+    "brand": "Eternal Sundari",
+    "description": "Crafted from whisper-light Chanderi silk cotton, the Gulmohar Anarkali Kurti features delicate tone-on-tone Resham thread embroidery, subtle Gota Patti hand-finishings around the neckline, and flowing tiered panels. Paired with tailored cigarette trousers and a sheer organza dupatta hand-sprinkled with mukaish work.",
+    "shortDescription": "Tiered Chanderi silk anarkali kurti set with delicate hand gota work and matching organza dupatta.",
+    "price": 14200,
+    "comparePrice": 16500,
+    "discountPercentage": 14,
+    "currency": "INR",
+    "images": [
+      "/assets/luxury-book/traditional-wear-02.jpg",
+      "/assets/luxury-book/collection-01.png"
+    ],
+    "thumbnail": "/assets/luxury-book/traditional-wear-02.jpg",
+    "colors": [
+      {
+        "name": "Dusty Rose",
+        "hex": "#DCAE96",
+        "code": "ROSE"
+      },
+      {
+        "name": "Ivory Pearl",
+        "hex": "#FDFBF7",
+        "code": "IVR"
+      }
+    ],
+    "sizes": ["XS", "S", "M", "L", "XL"],
+    "stockByVariant": {
+      "ES-KRT-002-ROSE-XS": 2,
+      "ES-KRT-002-ROSE-S": 5,
+      "ES-KRT-002-ROSE-M": 7,
+      "ES-KRT-002-ROSE-L": 4,
+      "ES-KRT-002-ROSE-XL": 2,
+      "ES-KRT-002-IVR-XS": 3,
+      "ES-KRT-002-IVR-S": 4,
+      "ES-KRT-002-IVR-M": 6,
+      "ES-KRT-002-IVR-L": 3,
+      "ES-KRT-002-IVR-XL": 1
+    },
+    "tags": ["festive", "chanderi", "anarkali", "gota-patti", "pastel"],
+    "fabric": "Chanderi Silk Cotton Kurti with Pure Organza Dupatta",
+    "occasion": "Mehendi, Sangeet & Intimate Festive Celebrations",
+    "careInstructions": "Dry Clean Recommended. Mild iron on reverse over organza drape.",
+    "featured": true,
+    "bestseller": false,
+    "newArrival": true,
+    "active": true,
+    "seoTitle": "Gulmohar Chanderi Anarkali Kurti Set | Eternal Sundari",
+    "seoDescription": "Shop handcrafted Dusty Rose and Ivory Chanderi Anarkali Kurti sets with organza dupatta for festive celebrations.",
+    "createdAt": "2026-09-01T08:30:00.000Z",
+    "updatedAt": "2026-09-25T11:15:00.000Z"
+  },
+  {
+    "id": "prod_wst_003",
+    "sku": "ES-WST-003",
+    "name": "Noor Draped Cape Evening Gown",
+    "slug": "noor-draped-cape-evening-gown",
+    "category": "Western Wear",
+    "subcategory": "Indo-Western Gowns",
+    "brand": "Eternal Sundari",
+    "description": "A striking modern silhouette celebrating contemporary Indian couture. The Noor Evening Gown features a sculpted crepe column base crowned with an asymmetrical sweeping cape overlay of micro-pleated tissue organza. Hand-encrusted cutdana and Swarovski crystal accents along the shoulder create an ethereal focal point for black-tie galas.",
+    "shortDescription": "Sculpted crepe column gown featuring an ethereal pleated organza cape and hand-embellished crystal shoulder motif.",
+    "price": 32000,
+    "comparePrice": 32000,
+    "discountPercentage": 0,
+    "currency": "INR",
+    "images": [
+      "/assets/luxury-book/casual-wear-01.png",
+      "/assets/luxury-book/casual-wear-02.png",
+      "/assets/luxury-book/casual-wear-03.png"
+    ],
+    "thumbnail": "/assets/luxury-book/casual-wear-01.png",
+    "colors": [
+      {
+        "name": "Midnight Noir",
+        "hex": "#1A1A1D",
+        "code": "BLK"
+      },
+      {
+        "name": "Champagne Gold",
+        "hex": "#E8D8B8",
+        "code": "GLD"
+      }
+    ],
+    "sizes": ["S", "M", "L"],
+    "stockByVariant": {
+      "ES-WST-003-BLK-S": 3,
+      "ES-WST-003-BLK-M": 5,
+      "ES-WST-003-BLK-L": 2,
+      "ES-WST-003-GLD-S": 2,
+      "ES-WST-003-GLD-M": 4,
+      "ES-WST-003-GLD-L": 1
+    },
+    "tags": ["indo-western", "evening-gown", "cape", "couture", "black-tie"],
+    "fabric": "Italian Crepe with Micro-Pleated Tissue Organza Cape",
+    "occasion": "Cocktails, Black-Tie Soirées & Modern Receptions",
+    "careInstructions": "Professional Dry Clean Only. Store on padded hanger in garment bag.",
+    "featured": false,
+    "bestseller": true,
+    "newArrival": true,
+    "active": true,
+    "seoTitle": "Noor Draped Cape Evening Gown | Eternal Sundari",
+    "seoDescription": "Indo-Western couture evening gown with pleated cape and crystal shoulder embellishments by Eternal Sundari.",
+    "createdAt": "2026-09-10T12:00:00.000Z",
+    "updatedAt": "2026-09-26T09:45:00.000Z"
+  }
+]

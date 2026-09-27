@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Eternal Sundari | Atelier Luxury Piece</title>
+  <meta name="description" content="Discover exquisite luxury Indian couture and handcrafted heritage weaves at Eternal Sundari.">
+
+  <!-- Open Graph -->
+  <meta property="og:title" content="Eternal Sundari | Luxury Couture Piece">
+  <meta property="og:description" content="Handcrafted Indian luxury couture and modern silhouettes.">
+  <meta property="og:type" content="product">
+  <meta property="og:site_name" content="Eternal Sundari">
+
+  <link rel="icon"
+    href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22 font-family=%22Georgia,serif%22>E</text></svg>">
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700&family=Cinzel:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@300;400;500;600&display=swap"
+    rel="stylesheet">
+
+  <!-- Global & Module Stylesheets -->
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="../css/catalog-grid.css">
+  <link rel="stylesheet" href="../css/product-detail.css">
+  <link rel="stylesheet" href="../css/cart-drawer.css">
+</head>
+
+<body>
+
+  <!-- SITE HEADER -->
+  <header class="site-header" id="siteHeader">
+    <div class="header-inner">
+
+      <!-- LEFT: Circular Logo Pill + Brand Name beside it -->
+      <div class="brand-group">
+        <a href="../index.html" class="brand-mark" aria-label="Eternal Sundari home">
+          <img class="brand-logo" src="../assets/main_logo.png" alt="Eternal Sundari">
+        </a>
+        <a href="../index.html" class="brand-name" aria-label="Eternal Sundari home">Eternal Sundari</a>
+      </div>
+
+      <!-- CENTRE: Floating Nav Pill -->
+      <nav class="primary-nav" id="primaryNav">
+        <a href="../collection.html">Collections</a>
+        <a href="../index.html#story">Our Story</a>
+        <a href="../index.html#lookbook">Lookbook</a>
+        <a href="../index.html#arrivals">New Arrivals</a>
+        <a href="../index.html#contact">Contact</a>
+      </nav>
+
+      <!-- RIGHT: Icon buttons -->
+      <div class="header-actions">
+        <a href="../collection.html" class="icon-btn" aria-label="Browse Collections">
+          <img src="../assets/nav-icons/search.png" alt="Search" class="nav-icon">
+        </a>
+        <button class="icon-btn" id="wishlistToggle" aria-label="View wishlist">
+          <img src="../assets/nav-icons/favorite.png" alt="Wishlist" class="nav-icon">
+        </button>
+        <button class="icon-btn" id="cartToggle" aria-label="View cart">
+          <img src="../assets/nav-icons/cart.png" alt="Cart" class="nav-icon">
+        </button>
+        <button class="icon-btn" id="accountToggle" aria-label="Account">
+          <img src="../assets/nav-icons/profile.png" alt="Account" class="nav-icon">
+        </button>
+      </div>
+
+    </div>
+  </header>
+
+  <!-- MAIN DYNAMIC CONTENT MOUNT -->
+  <main class="container pdp-page" id="pdpMount">
+    <!-- Populated dynamically by productDetail.js -->
+    <div style="text-align:center; padding: 120px 20px;">
+      <h2 style="font-family: var(--font-display); color: var(--color-emerald);">Summoning Atelier Creation...</h2>
+    </div>
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="site-footer" id="contact">
+    <div class="footer-top container">
+      <div class="footer-brand">
+        <a href="../index.html" class="footer-brand-mark footer-logo-link" aria-label="Eternal Sundari home">
+          <img class="footer-logo" src="../assets/main_logo.png" alt="Eternal Sundari">
+          <span class="footer-brand-name">
+            <span class="brand-line">Eternal</span>
+            <span class="brand-line">Sundari</span>
+          </span>
+        </a>
+        <p>Where Elegance Meets Eternity</p>
+      </div>
+
+      <div class="footer-links">
+        <div class="footer-col">
+          <h4>Explore</h4>
+          <a href="../index.html#hero">Home</a>
+          <a href="../index.html#collections">Collections</a>
+          <a href="../index.html#story">About</a>
+          <a href="../index.html#contact">Contact</a>
+        </div>
+        <div class="footer-col">
+          <h4>Follow</h4>
+          <a href="#">Instagram</a>
+          <a href="#">WhatsApp</a>
+        </div>
+        <div class="footer-col">
+          <h4>Legal</h4>
+          <a href="#">Privacy Policy</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer-bottom container">
+      <p>&copy; 2026 EternalSundari. All Rights Reserved.</p>
+    </div>
+  </footer>
+
+  <!-- Scripts -->
+  <script type="module" src="../js/modules/headerBadges.js"></script>
+  <script type="module" src="../js/modules/cartDrawer.js"></script>
+  <script type="module" src="../js/modules/productDetail.js"></script>
+</body>
+
+</html>
