@@ -1,0 +1,49 @@
+from typing import List, Union
+from pydantic import field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    """
+    Application Settings
+    Centralizes all backend configuration and environment variables.
+    Private credentials and keys are never logged or exposed via API.
+    """
+    PROJECT_NAME: str = "Eternal Sundari API"
+    ENVIRONMENT: str = "development"
+    DEBUG: bool = True
+    API_V1_STR: str = "/api/v1"
+    HOST: str = "0.0.0.0"
+    PORT: int = 8000
+
+    # CORS Configuration - explicitly defined origins (no wildcards "*")
+    CORS_ORIGINS: Union[str, List[str]] = [
+        "http://localhost:5173",
+        "http://localhost:4173"
+    ]
+
+    # Future integration placeholders (Phase 3 & beyond)
+    SUPABASE_URL: str = ""
+    SUPABASE_SECRET_KEY: str = ""
+    RAZORPAY_KEY_ID: str = ""
+    RAZORPAY_KEY_SECRET: str = ""
+    JWT_SECRET: str = ""
+
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+        case_sensitive=True
+    )
+
+    @field_validator("CORS_ORIGINS", mode="before")
+    @classmethod
+    def assemble_cors_origins(cls, v: Union[str, List[str]]) -> List[str]:
+        if isinstance(v, str) and not v.startswith("["):
+            return [origin.strip() for origin in v.split(",") if origin.strip()]
+        elif isinstance(v, (list, str)):
+            return v
+        raise ValueError(v)
+
+
+settings = Settings()
