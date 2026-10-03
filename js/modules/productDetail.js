@@ -5,6 +5,7 @@
 
 import { productStore } from '../stores/ProductStore.js';
 import { wishlistStore } from '../stores/WishlistStore.js';
+import { resolveVariantStock } from './inventory.js';
 
 export class ProductDetailPage {
   constructor(mountElement = '#pdpMount') {
@@ -80,6 +81,20 @@ export class ProductDetailPage {
     }
   }
 
+  _resolveAsset(src) {
+    if (!src) return '../assets/main_logo.png';
+    if (src.startsWith('http://') || src.startsWith('https://') || src.startsWith('data:')) {
+      return src;
+    }
+    if (src.startsWith('/assets/')) {
+      return `..${src}`;
+    }
+    if (src.startsWith('assets/')) {
+      return `../${src}`;
+    }
+    return src;
+  }
+
   getVariantKey() {
     let sizeCode = this.selectedSize.replace(/\s+/g, '').toUpperCase();
     if (sizeCode === 'FREESIZE' || sizeCode === 'FREE') sizeCode = 'FS';
@@ -88,25 +103,10 @@ export class ProductDetailPage {
   }
 
   getVariantStock() {
-    if (!this.product.stockByVariant) return 0;
-
-    const exactKey = this.getVariantKey();
-    if (this.product.stockByVariant[exactKey] !== undefined) {
-      return this.product.stockByVariant[exactKey];
-    }
-
-    // Fallback: match any key containing color code and size
-    const keys = Object.keys(this.product.stockByVariant);
-    const partialMatch = keys.find(
-      (k) => k.includes(this.selectedColor.code) && k.includes(this.selectedSize)
-    );
-
-    if (partialMatch) {
-      return this.product.stockByVariant[partialMatch];
-    }
-
-    // Default to first variant stock if single size
-    return Object.values(this.product.stockByVariant)[0] || 0;
+    return resolveVariantStock(this.product, this.getVariantKey(), {
+      colorCode: this.selectedColor?.code,
+      size: this.selectedSize
+    });
   }
 
   formatPrice(amount) {
@@ -118,9 +118,10 @@ export class ProductDetailPage {
   }
 
   render() {
-    const images = this.product.images?.length > 0
+    const rawImages = this.product.images?.length > 0
       ? this.product.images
       : [this.product.thumbnail || '/assets/main_logo.png'];
+    const images = rawImages.map((src) => this._resolveAsset(src));
 
     const activeImageSrc = images[this.activeImageIndex] || images[0];
 
@@ -360,7 +361,7 @@ export class ProductDetailPage {
             .slice(0, 3)
             .map((p) => {
               const formattedPrice = this.formatPrice(p.price);
-              const img = p.thumbnail || p.images?.[0];
+              const img = this._resolveAsset(p.thumbnail || p.images?.[0]);
               const url = `product.html?slug=${encodeURIComponent(p.slug)}`;
               return `
                 <article class="luxury-card">
@@ -389,14 +390,15 @@ export class ProductDetailPage {
 
   bindEvents() {
     // 1. Gallery Thumbnail clicks
-    this.mount.addEventListener('click', (e) => {
+    this.mount.addEventListener('click', async (e) => {
       const thumb = e.target.closest('.pdp-thumb-item');
       if (thumb) {
         const index = parseInt(thumb.dataset.thumbIndex, 10);
         if (!isNaN(index) && index !== this.activeImageIndex) {
           this.activeImageIndex = index;
           const mainImg = this.mount.querySelector('#pdpMainImage');
-          const newSrc = this.product.images[index];
+          const rawSrc = this.product.images[index];
+          const newSrc = this._resolveAsset(rawSrc);
           if (mainImg && newSrc) {
             mainImg.style.opacity = '0.3';
             setTimeout(() => {
@@ -513,6 +515,17 @@ export class ProductDetailPage {
         return;
       }
     });
+
+    // 8. Synchronize wishlist button when wishlist changes globally
+    window.addEventListener('es:wishlist-updated', (e) => {
+      const items = e.detail?.items || [];
+      const isInList = items.some((i) => i.productId === this.product?.id);
+      this.isWishlisted = isInList;
+      const btn = this.mount.querySelector('#pdpWishlistBtn');
+      if (btn) {
+        btn.classList.toggle('active', isInList);
+      }
+    });
   }
 
   updateStockUI() {
@@ -582,6 +595,15 @@ export class ProductDetailPage {
 }
 
 // Auto-instantiate when running on PDP
-if (document.getElementById('pdpMount')) {
-  new ProductDetailPage('#pdpMount');
+export function initProductDetail() {
+  if (document.getElementById('pdpMount')) {
+    return new ProductDetailPage('#pdpMount');
+  }
 }
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', () => initProductDetail());
+} else {
+  initProductDetail();
+}
+

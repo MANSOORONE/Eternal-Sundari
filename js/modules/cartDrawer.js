@@ -193,10 +193,25 @@ export class CartDrawer {
       checkoutBtn.disabled = true;
       checkoutBtn.innerHTML = '<span>Verifying Atelier Stock...</span>';
 
-      // RUN INVENTORY VALIDATION GATE
+      // RUN INVENTORY & PRICE INTEGRITY VALIDATION GATE
       const validation = await validateCartStock();
 
       if (!validation.isValid) {
+        // If stored price differed from catalog price, synchronize stored price to live catalog
+        if (validation.hasPriceMismatch) {
+          const items = await cartStore.getItems();
+          for (const item of items) {
+            const mismatch = validation.issues.find(
+              (i) => i.type === 'PRICE_MISMATCH' && i.variantKey === item.variantKey
+            );
+            if (mismatch) {
+              item.price = mismatch.livePrice;
+            }
+          }
+          cartStore._persist();
+          await this.render();
+        }
+
         // Validation Failed: Show issues and halt
         const firstIssue = validation.issues[0];
         this.showAlert(firstIssue.message);
@@ -280,7 +295,7 @@ export class CartDrawer {
           </svg>
           <h3 class="cart-empty-title">Your Atelier Bag is Empty</h3>
           <p class="cart-empty-sub">Explore our timeless handloom weaves and contemporary silhouettes.</p>
-          <a href="${window.location.pathname.includes('/pages/') ? 'collection.html' : 'collection.html'}" class="btn-cart-empty-explore" id="drawerEmptyExploreBtn">
+          <a href="${window.location.pathname.includes('/pages/') ? '../collection.html' : 'collection.html'}" class="btn-cart-empty-explore" id="drawerEmptyExploreBtn">
             Discover Collections
           </a>
         </div>
@@ -294,6 +309,13 @@ export class CartDrawer {
     const isSubPage = window.location.pathname.includes('/pages/');
     const productBaseUrl = isSubPage ? 'product.html' : 'pages/product.html';
 
+    const resolveItemImg = (src) => {
+      if (!src) return isSubPage ? '../assets/main_logo.png' : 'assets/main_logo.png';
+      if (src.startsWith('http://') || src.startsWith('https://') || src.startsWith('data:')) return src;
+      const clean = src.startsWith('/') ? src.slice(1) : src;
+      return isSubPage ? `../${clean}` : clean;
+    };
+
     container.innerHTML = items
       .map((item) => {
         const formattedPrice = `₹${(item.price || 0).toLocaleString('en-IN')}`;
@@ -304,7 +326,7 @@ export class CartDrawer {
         return `
           <div class="cart-item" data-key="${item.variantKey}">
             <div class="cart-item-img">
-              <img src="${item.image || '/assets/main_logo.png'}" alt="${item.name}" loading="lazy" />
+              <img src="${resolveItemImg(item.image)}" alt="${item.name}" loading="lazy" />
             </div>
 
             <div class="cart-item-details">

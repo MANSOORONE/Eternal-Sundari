@@ -30,6 +30,19 @@ class ProductStore {
   }
 
   /**
+   * Helper to derive candidate paths for products.json depending on page context
+   * @private
+   * @returns {string[]}
+   */
+  _getDataCandidates() {
+    const isSubpage = typeof window !== 'undefined' && window.location.pathname.includes('/pages/');
+    if (isSubpage) {
+      return ['../data/products.json', '/data/products.json', './data/products.json'];
+    }
+    return [this._dataPath, './data/products.json', '../data/products.json'];
+  }
+
+  /**
    * Loads products from the data source with memoization.
    * Concurrent calls reuse the in-flight Promise.
    * @param {boolean} forceReload - Bypass cache if true
@@ -46,41 +59,35 @@ class ProductStore {
 
     this._loadPromise = (async () => {
       try {
-        let response;
-        try {
-          response = await fetch(this._dataPath, {
-            headers: {
-              'Content-Type': 'application/json',
-              'Accept': 'application/json'
-            },
-            cache: forceReload ? 'reload' : 'default'
-          });
-        } catch {
-          // If root path fetch fails in local/relative contexts, try relative fallbacks
-          const fallbackPath = typeof window !== 'undefined' && window.location.pathname.includes('/pages/')
-            ? '../data/products.json'
-            : './data/products.json';
-          response = await fetch(fallbackPath, {
-            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }
-          });
+        const candidatePaths = this._getDataCandidates();
+        let response = null;
+        let lastError = null;
+
+        for (const path of candidatePaths) {
+          try {
+            const res = await fetch(path, {
+              headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json'
+              },
+              cache: forceReload ? 'reload' : 'default'
+            });
+            if (res && res.ok) {
+              response = res;
+              break;
+            }
+          } catch (e) {
+            lastError = e;
+          }
         }
 
         if (!response || !response.ok) {
-          // Second fallback attempt for sub-page contexts
-          const secondFallback = typeof window !== 'undefined' && window.location.pathname.includes('/pages/')
-            ? '../data/products.json'
-            : './data/products.json';
-          const fallbackRes = await fetch(secondFallback);
-          if (fallbackRes.ok) {
-            response = fallbackRes;
-          } else {
-            throw new AppError(
-              `Failed to load product catalog (HTTP ${response?.status || 'ERR'})`,
-              'CATALOG_FETCH_ERROR',
-              response?.status || 500,
-              { url: this._dataPath }
-            );
-          }
+          throw new AppError(
+            `Failed to load product catalog (HTTP ${response?.status || 'ERR'})`,
+            'CATALOG_FETCH_ERROR',
+            response?.status || 500,
+            { candidatePaths, lastError: lastError?.message }
+          );
         }
 
         const data = await response.json();

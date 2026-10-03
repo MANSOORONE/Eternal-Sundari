@@ -14,11 +14,11 @@
     "discountPercentage": 16,
     "currency": "INR",
     "images": [
-      "/assets/luxury-book/saree-01.jpg",
-      "/assets/luxury-book/saree-02.png",
-      "/assets/luxury-book/traditional-wear-01.jpg"
+      "assets/luxury-book/saree-01.jpg",
+      "assets/luxury-book/saree-02.png",
+      "assets/luxury-book/traditional-wear-01.jpg"
     ],
-    "thumbnail": "/assets/luxury-book/saree-01.jpg",
+    "thumbnail": "assets/luxury-book/saree-01.jpg",
     "colors": [
       {
         "name": "Crimson Red",
@@ -64,10 +64,10 @@
     "discountPercentage": 14,
     "currency": "INR",
     "images": [
-      "/assets/luxury-book/traditional-wear-02.jpg",
-      "/assets/luxury-book/collection-01.png"
+      "assets/luxury-book/traditional-wear-02.jpg",
+      "assets/luxury-book/collection-01.png"
     ],
-    "thumbnail": "/assets/luxury-book/traditional-wear-02.jpg",
+    "thumbnail": "assets/luxury-book/traditional-wear-02.jpg",
     "colors": [
       {
         "name": "Dusty Rose",
@@ -121,11 +121,11 @@
     "discountPercentage": 0,
     "currency": "INR",
     "images": [
-      "/assets/luxury-book/casual-wear-01.png",
-      "/assets/luxury-book/casual-wear-02.png",
-      "/assets/luxury-book/casual-wear-03.png"
+      "assets/luxury-book/casual-wear-01.png",
+      "assets/luxury-book/casual-wear-02.png",
+      "assets/luxury-book/casual-wear-03.png"
     ],
-    "thumbnail": "/assets/luxury-book/casual-wear-01.png",
+    "thumbnail": "assets/luxury-book/casual-wear-01.png",
     "colors": [
       {
         "name": "Midnight Noir",

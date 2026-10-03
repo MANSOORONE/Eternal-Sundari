@@ -26,19 +26,6 @@ export function resolveVariantStock(product, variantKey, fallbackOpts = {}) {
 
   const stockMap = product.stockByVariant;
 
-  // 1. Direct exact key match
-  if (typeof stockMap[variantKey] === 'number') {
-    return stockMap[variantKey];
-  }
-
-  // 2. Case-insensitive key match
-  const normalizedKey = variantKey.toUpperCase();
-  for (const [k, v] of Object.entries(stockMap)) {
-    if (k.toUpperCase() === normalizedKey) {
-      return v;
-    }
-  }
-
   // Helper to normalize size tokens
   const normalizeSize = (sz) => {
     if (!sz) return '';
@@ -47,21 +34,43 @@ export function resolveVariantStock(product, variantKey, fallbackOpts = {}) {
     return clean;
   };
 
+  // 1. Direct exact key match
+  if (typeof stockMap[variantKey] === 'number') {
+    return stockMap[variantKey];
+  }
+
+  // 2. Normalized key match (e.g., handles FREESIZE -> FS in key)
+  const normalizedKey = (variantKey || '')
+    .toUpperCase()
+    .replace(/-FREESIZE$/i, '-FS')
+    .replace(/-FREE$/i, '-FS');
+
+  for (const [k, v] of Object.entries(stockMap)) {
+    const normK = k.toUpperCase().replace(/-FREESIZE$/i, '-FS').replace(/-FREE$/i, '-FS');
+    if (normK === normalizedKey) {
+      return v;
+    }
+  }
+
   // 3. Match by color code and size
   const { colorCode, size } = fallbackOpts;
   const targetColor = (colorCode || '').toUpperCase();
   const targetSize = normalizeSize(size);
 
-  for (const [k, v] of Object.entries(stockMap)) {
-    const upperK = k.toUpperCase();
-    const hasColor = !targetColor || upperK.includes(targetColor);
-    const hasSize = !targetSize || upperK.includes(targetSize) || (targetSize === 'FS' && upperK.includes('FS'));
-    if (hasColor && hasSize) {
-      return v;
+  if (targetColor || targetSize) {
+    for (const [k, v] of Object.entries(stockMap)) {
+      const upperK = k.toUpperCase();
+      const hasColor = !targetColor || upperK.includes(targetColor);
+      const hasSize = !targetSize || upperK.includes(targetSize) || (targetSize === 'FS' && upperK.includes('FS'));
+      if (hasColor && hasSize) {
+        return v;
+      }
     }
+    // If target color or size was explicitly specified but didn't match any variant
+    return 0;
   }
 
-  // 4. Fallback if single variant
+  // 4. Fallback if single variant product with no specific options requested
   const values = Object.values(stockMap);
   if (values.length === 1) {
     return values[0];
@@ -88,24 +97,37 @@ export async function getVariantStock(productId, variantKey) {
 }
 
 /**
- * Validates the contents of the cart against live catalog inventory.
+ * Validates the contents of the cart against live catalog inventory and live catalog prices.
  * MUST be called before opening payment modal, confirming COD, or completing checkout.
  * 
+ * Architectural Security Invariant:
+ * The cart/localStorage price is NEVER authoritative for checkout.
+ * Subtotal is recomputed strictly from live catalog prices.
+ * Any price tampering is detected and halted.
+ * 
+ * Note for Phase 3:
+ * Client-side validation is a pre-flight check for user feedback.
+ * Server-side order/payment validation remains mandatory when the backend is added in Phase 3.
+ * 
  * @param {Array<Object>|null} [cartItems=null] - Optional specific items to validate; defaults to cartStore.getItems()
- * @returns {Promise<{ isValid: boolean, issues: Array<Object> }>}
+ * @returns {Promise<{ isValid: boolean, issues: Array<Object>, authoritativeSubtotal: number, hasPriceMismatch: boolean }>}
  */
 export async function validateCartStock(cartItems = null) {
   const items = cartItems !== null ? cartItems : await cartStore.getItems();
   const issues = [];
+  let authoritativeSubtotal = 0;
+  let hasPriceMismatch = false;
 
   if (!Array.isArray(items) || items.length === 0) {
     return {
       isValid: true,
-      issues: []
+      issues: [],
+      authoritativeSubtotal: 0,
+      hasPriceMismatch: false
     };
   }
 
-  // Ensure latest catalog is loaded
+  // Ensure latest catalog is loaded from ProductStore
   await productStore.loadProducts();
 
   for (const item of items) {
@@ -114,6 +136,7 @@ export async function validateCartStock(cartItems = null) {
     // 1. Check if product exists and is active
     if (!product || product.active === false) {
       issues.push({
+        type: 'PRODUCT_UNAVAILABLE',
         variantKey: item.variantKey,
         productId: item.productId,
         productName: item.name || 'Item',
@@ -124,16 +147,63 @@ export async function validateCartStock(cartItems = null) {
       continue;
     }
 
-    // 2. Resolve available stock for variant
+    // 2. Resolve authoritative catalog price
+    const livePrice = typeof product.price === 'number' ? product.price : 0;
+    const storedPrice = typeof item.price === 'number' ? item.price : 0;
+    const itemQuantity = Math.max(1, parseInt(item.quantity, 10) || 1);
+
+    // Price Integrity Check
+    if (storedPrice !== livePrice) {
+      hasPriceMismatch = true;
+      issues.push({
+        type: 'PRICE_MISMATCH',
+        variantKey: item.variantKey,
+        productId: item.productId,
+        productName: product.name,
+        storedPrice,
+        livePrice,
+        message: `Price validation mismatch for "${product.name}". Stored bag price (₹${storedPrice.toLocaleString('en-IN')}) differs from current atelier catalog price (₹${livePrice.toLocaleString('en-IN')}). Bag price has been corrected.`
+      });
+    }
+
+    // Calculate subtotal strictly using authoritative catalog price
+    authoritativeSubtotal += livePrice * itemQuantity;
+
+    // 3. Resolve variant stock
     const colorCode = item.color?.code;
     const size = item.size;
     const availableStock = resolveVariantStock(product, item.variantKey, { colorCode, size });
-
     const variantLabel = `${item.color?.name || 'Selected Color'} - ${item.size || 'Free Size'}`;
 
-    // 3. Out of stock check
+    // 4. Validate variant existence
+    const stockMap = product.stockByVariant || {};
+    const stockKeys = Object.keys(stockMap);
+    const hasMatchingVariant = stockKeys.some((k) => {
+      const upperK = k.toUpperCase();
+      const normSize = (size || '').trim().toUpperCase().replace(/\s+/g, '');
+      const fsSize = normSize === 'FREESIZE' || normSize === 'FREE' ? 'FS' : normSize;
+      const colorMatch = !colorCode || upperK.includes(colorCode.toUpperCase());
+      const sizeMatch = !fsSize || upperK.includes(fsSize);
+      return colorMatch && sizeMatch;
+    });
+
+    if (!hasMatchingVariant && stockKeys.length > 0) {
+      issues.push({
+        type: 'INVALID_VARIANT',
+        variantKey: item.variantKey,
+        productId: item.productId,
+        productName: product.name,
+        requested: item.quantity,
+        available: 0,
+        message: `The selected variant (${variantLabel}) of ${product.name} is invalid or no longer offered.`
+      });
+      continue;
+    }
+
+    // 5. Out of stock check
     if (availableStock <= 0) {
       issues.push({
+        type: 'OUT_OF_STOCK',
         variantKey: item.variantKey,
         productId: item.productId,
         productName: product.name,
@@ -144,9 +214,10 @@ export async function validateCartStock(cartItems = null) {
       continue;
     }
 
-    // 4. Quantity exceeds available stock check
+    // 6. Quantity exceeds available stock check
     if (item.quantity > availableStock) {
       issues.push({
+        type: 'INSUFFICIENT_STOCK',
         variantKey: item.variantKey,
         productId: item.productId,
         productName: product.name,
@@ -159,7 +230,9 @@ export async function validateCartStock(cartItems = null) {
 
   return {
     isValid: issues.length === 0,
-    issues
+    issues,
+    authoritativeSubtotal,
+    hasPriceMismatch
   };
 }
 

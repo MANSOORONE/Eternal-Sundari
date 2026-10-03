@@ -80,6 +80,8 @@ export class CatalogGrid {
 
   async render() {
     const displayedProducts = await this.getFilteredAndSortedProducts();
+    const wishlistItems = await wishlistStore.getItems();
+    const wishlistedIds = new Set(wishlistItems.map((i) => i.productId));
 
     // Extract categories
     const categories = ['all', ...new Set(this.products.map((p) => p.category).filter(Boolean))];
@@ -128,7 +130,7 @@ export class CatalogGrid {
                 <p>There are currently no pieces matching this curation category.</p>
               </div>
             `
-            : displayedProducts.map((p) => this.renderCard(p)).join('')
+            : displayedProducts.map((p) => this.renderCard(p, wishlistedIds.has(p.id))).join('')
         }
       </div>
     `;
@@ -136,7 +138,7 @@ export class CatalogGrid {
     this.bindDynamicEvents();
   }
 
-  renderCard(product) {
+  renderCard(product, isWishlisted = false) {
     const formattedPrice = new Intl.NumberFormat('en-IN', {
       style: 'currency',
       currency: product.currency || 'INR',
@@ -152,8 +154,9 @@ export class CatalogGrid {
         }).format(product.comparePrice)
       : '';
 
-    const detailUrl = `/pages/product.html?slug=${encodeURIComponent(product.slug)}`;
-    const imageSrc = product.thumbnail || product.images?.[0] || '/assets/main_logo.png';
+    const detailUrl = `pages/product.html?slug=${encodeURIComponent(product.slug)}`;
+    const rawImage = product.thumbnail || product.images?.[0] || 'assets/main_logo.png';
+    const imageSrc = rawImage.startsWith('/') ? rawImage.slice(1) : rawImage;
 
     return `
       <article class="luxury-card" data-id="${product.id}" data-slug="${product.slug}">
@@ -172,7 +175,7 @@ export class CatalogGrid {
           <!-- Quick Action Bar -->
           <div class="card-quick-actions">
             <a href="${detailUrl}" class="btn-card-action">View Atelier Piece</a>
-            <button class="btn-card-wishlist" data-wishlist-id="${product.id}" aria-label="Add to Wishlist">
+            <button class="btn-card-wishlist ${isWishlisted ? 'active' : ''}" data-wishlist-id="${product.id}" aria-label="${isWishlisted ? 'Remove from Wishlist' : 'Add to Wishlist'}">
               <svg viewBox="0 0 24 24">
                 <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
               </svg>
@@ -220,6 +223,7 @@ export class CatalogGrid {
         if (product) {
           const res = await wishlistStore.toggleItem(product);
           wishlistBtn.classList.toggle('active', res.added);
+          wishlistBtn.setAttribute('aria-label', res.added ? 'Remove from Wishlist' : 'Add to Wishlist');
         }
       }
     });
@@ -230,11 +234,25 @@ export class CatalogGrid {
         const grid = this.container.querySelector('#catalogCardsGrid');
         if (grid) {
           const sortedProducts = await this.getFilteredAndSortedProducts();
+          const wishlistItems = await wishlistStore.getItems();
+          const wishlistedIds = new Set(wishlistItems.map((i) => i.productId));
           grid.innerHTML = sortedProducts.length === 0
             ? '<div class="catalog-empty-state"><h3>No Pieces Found</h3></div>'
-            : sortedProducts.map((p) => this.renderCard(p)).join('');
+            : sortedProducts.map((p) => this.renderCard(p, wishlistedIds.has(p.id))).join('');
         }
       }
+    });
+
+    // Reactive synchronization when wishlist is modified from anywhere (e.g., PDP, badge, etc.)
+    window.addEventListener('es:wishlist-updated', (e) => {
+      const items = e.detail?.items || [];
+      const wishlistedIds = new Set(items.map((i) => i.productId));
+      this.container.querySelectorAll('.btn-card-wishlist').forEach((btn) => {
+        const id = btn.dataset.wishlistId;
+        const active = wishlistedIds.has(id);
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-label', active ? 'Remove from Wishlist' : 'Add to Wishlist');
+      });
     });
   }
 
