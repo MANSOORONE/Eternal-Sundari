@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import useCart from '../../hooks/useCart';
-
-const FREE_SHIPPING_THRESHOLD = 25000;
+import { FREE_SHIPPING_THRESHOLD } from '../../store/cartStore';
 
 export default function CartDrawer({ isOpen, onClose }) {
   const { items, subtotal, savings, count, updateQuantity, removeItem } = useCart();

@@ -649,3 +649,37 @@ ON CONFLICT (image_id) DO UPDATE SET
   alt_text = EXCLUDED.alt_text,
   is_thumbnail = EXCLUDED.is_thumbnail,
   sort_order = EXCLUDED.sort_order;
+
+-- ==============================================================================
+-- PHASE 4.8 — LAUNCH BUSINESS CONFIGURATION
+-- ==============================================================================
+UPDATE public.categories
+SET active = CASE WHEN category_id = 'Cat_Sarees' THEN true ELSE false END, updated_at = now()
+WHERE parent_id IS NULL;
+
+UPDATE public.categories
+SET active = false, updated_at = now()
+WHERE category_id IN ('Sub_Cat_Saree_Silk','Sub_Cat_Saree_Daily_Wear','Sub_Cat_Saree_Cotton');
+
+INSERT INTO public.categories (category_id, name, slug, parent_id, description, sort_order, active)
+SELECT v.category_id, v.name, v.slug, p.id, v.description, v.sort_order, true
+FROM (VALUES
+  ('Sub_Cat_Saree_Regular', 'Regular Sarees', 'regular-sarees', 'Graceful sarees for everyday elegance and versatile occasions.', 1),
+  ('Sub_Cat_Saree_Fancy', 'Fancy Sarees', 'fancy-sarees', 'Statement sarees for celebrations, parties, and special occasions.', 2),
+  ('Sub_Cat_Saree_Pattu', 'Pattu Sarees', 'pattu-sarees', 'Traditional silk sarees celebrating South Indian heritage and craftsmanship.', 3),
+  ('Sub_Cat_Saree_Tissue', 'Tissue Sarees', 'tissue-sarees', 'Light-catching tissue weaves with an elegant festive drape.', 4),
+  ('Sub_Cat_Saree_Organza', 'Organza Sarees', 'organza-sarees', 'Lightweight, refined organza sarees with an airy silhouette.', 5),
+  ('Sub_Cat_Saree_Banarasi', 'Banarasi Sarees', 'banarasi-sarees', 'Rich Banarasi weaves inspired by timeless Indian royal heritage.', 6)
+) AS v(category_id, name, slug, description, sort_order)
+CROSS JOIN (SELECT id FROM public.categories WHERE category_id = 'Cat_Sarees') p
+ON CONFLICT (category_id) DO UPDATE SET name=EXCLUDED.name, slug=EXCLUDED.slug, parent_id=EXCLUDED.parent_id, description=EXCLUDED.description, sort_order=EXCLUDED.sort_order, active=true, updated_at=now();
+
+UPDATE public.products p
+SET category_id = c.id, subcategory_id = s.id, subcategory = s.name, active = true, updated_at = now()
+FROM public.categories c
+JOIN public.categories s ON s.category_id = 'Sub_Cat_Saree_Banarasi'
+WHERE c.category_id = 'Cat_Sarees' AND p.product_id = 'Prod_Saree_Silk_001';
+
+UPDATE public.products p
+SET active = false, updated_at = now()
+WHERE p.product_id <> 'Prod_Saree_Silk_001';

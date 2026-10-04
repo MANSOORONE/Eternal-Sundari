@@ -6,7 +6,7 @@
 
 const STORAGE_KEY = 'es_cart_v1';
 const CURRENT_VERSION = 1;
-const FREE_SHIPPING_THRESHOLD = 15000;
+export const FREE_SHIPPING_THRESHOLD = 15000;
 
 class CartStore {
   constructor() {

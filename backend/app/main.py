@@ -16,6 +16,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     """
     # Startup:
     print(f"[{settings.PROJECT_NAME}] Starting up in {settings.ENVIRONMENT} mode...")
+    settings.validate_production_requirements()
     yield
     # Shutdown:
     print(f"[{settings.PROJECT_NAME}] Shutting down...")

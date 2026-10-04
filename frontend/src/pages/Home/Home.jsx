@@ -16,7 +16,7 @@ gsap.registerPlugin(ScrollTrigger);
 
 export default function Home() {
   const [products, setProducts] = useState([]);
-  const [counts, setCounts] = useState({ sarees: 1, kurtis: 1, 'western-wear': 1 });
+  const [counts, setCounts] = useState({});
   const [lightboxData, setLightboxData] = useState({ isOpen: false, src: '', alt: '' });
   const [newsletterEmail, setNewsletterEmail] = useState('');
   const [newsletterNote, setNewsletterNote] = useState('');
@@ -27,12 +27,12 @@ export default function Home() {
   useEffect(() => {
     getProducts().then((data) => {
       setProducts(data);
-      const catMap = {};
+      const subcategoryMap = {};
       data.forEach((p) => {
-        const cat = p.category?.toLowerCase();
-        if (cat) catMap[cat] = (catMap[cat] || 0) + 1;
+        const subcategory = p.subcategory?.toLowerCase().replace(/\s+/g, '-');
+        if (subcategory) subcategoryMap[subcategory] = (subcategoryMap[subcategory] || 0) + 1;
       });
-      setCounts((prev) => ({ ...prev, ...catMap }));
+      setCounts(subcategoryMap);
     });
   }, []);
 
@@ -217,55 +217,40 @@ export default function Home() {
           <div className="section-head container">
             <h2 className="section-heading">Featured Collections</h2>
             <p className="section-sub">
-              Four expressions of the EternalSundari woman — chosen for every mood, every occasion.
+              Six expressions of the Eternal Sundari saree — chosen for every mood, every occasion.
             </p>
           </div>
 
           <div className="collections-grid container">
-            <article className="collection-card" data-tilt>
-              <Link to="/collections?category=sarees" className="collection-media">
-                <img src="/assets/traditional.jpg" alt="Sarees collection" loading="lazy" />
-              </Link>
-              <div className="collection-info">
-                <h3>Sarees</h3>
-                <p className="collection-count">
-                  <span>{counts['sarees'] || 1} Curated Piece{counts['sarees'] === 1 ? '' : 's'}</span>
-                </p>
-                <Link to="/collections?category=sarees" className="text-link">
-                  View Collection
+            {[
+              { slug: 'regular-sarees', label: 'Regular Sarees', image: '/assets/traditional.jpg' },
+              { slug: 'fancy-sarees', label: 'Fancy Sarees', image: '/assets/luxury-book/saree-01.jpg' },
+              { slug: 'pattu-sarees', label: 'Pattu Sarees', image: '/assets/luxury-book/traditional-wear-01.jpg' },
+              { slug: 'tissue-sarees', label: 'Tissue Sarees', image: '/assets/luxury-book/saree-02.png' },
+              { slug: 'organza-sarees', label: 'Organza Sarees', image: '/assets/luxury-book/traditional-wear-02.jpg' },
+              { slug: 'banarasi-sarees', label: 'Banarasi Sarees', image: '/assets/luxury-book/saree-01.jpg' }
+            ].map((collection) => (
+              <article className="collection-card" data-tilt key={collection.slug}>
+                <Link
+                  to={`/collections?category=sarees&subcategory=${collection.slug}`}
+                  className="collection-media"
+                >
+                  <img src={collection.image} alt={collection.label} loading="lazy" />
                 </Link>
-              </div>
-            </article>
-
-            <article className="collection-card" data-tilt>
-              <Link to="/collections?category=kurtis" className="collection-media">
-                <img src="/assets/casual.jpg" alt="Kurtis collection" loading="lazy" />
-              </Link>
-              <div className="collection-info">
-                <h3>Kurtis</h3>
-                <p className="collection-count">
-                  <span>{counts['kurtis'] || 1} Curated Piece{counts['kurtis'] === 1 ? '' : 's'}</span>
-                </p>
-                <Link to="/collections?category=kurtis" className="text-link">
-                  View Collection
-                </Link>
-              </div>
-            </article>
-
-            <article className="collection-card" data-tilt>
-              <Link to="/collections?category=western-wear" className="collection-media">
-                <img src="/assets/premium.jpg" alt="Western Wear collection" loading="lazy" />
-              </Link>
-              <div className="collection-info">
-                <h3>Western Wear</h3>
-                <p className="collection-count">
-                  <span>{counts['western wear'] || counts['western-wear'] || 1} Curated Piece</span>
-                </p>
-                <Link to="/collections?category=western-wear" className="text-link">
-                  View Collection
-                </Link>
-              </div>
-            </article>
+                <div className="collection-info">
+                  <h3>{collection.label}</h3>
+                  <p className="collection-count">
+                    <span>{counts[collection.slug] || 0} Curated Piece{counts[collection.slug] === 1 ? '' : 's'}</span>
+                  </p>
+                  <Link
+                    to={`/collections?category=sarees&subcategory=${collection.slug}`}
+                    className="text-link"
+                  >
+                    View Collection
+                  </Link>
+                </div>
+              </article>
+            ))}
           </div>
         </section>
 

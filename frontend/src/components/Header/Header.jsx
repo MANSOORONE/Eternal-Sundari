@@ -22,7 +22,7 @@ export default function Header({ onOpenCart, onToggleMobileMenu, isMobileMenuOpe
   const isHome = location.pathname === '/';
 
   return (
-    <header className={`site-header ${isScrolled ? 'scrolled' : ''}`} id="siteHeader">
+    <header className={`site-header ${isScrolled || !isHome ? 'scrolled' : ''}`} id="siteHeader">
       <div className="header-inner">
         {/* LEFT: Circular Logo Pill + Brand Name */}
         <div className="brand-group">
@@ -38,11 +38,10 @@ export default function Header({ onOpenCart, onToggleMobileMenu, isMobileMenuOpe
         <nav className="primary-nav" id="primaryNav">
           {isHome ? (
             <>
-              <a href="#collections">Collections</a>
+              <Link to="/collections">Collections</Link>
               <a href="#story">Our Story</a>
               <a href="#lookbook">Lookbook</a>
               <a href="#arrivals">New Arrivals</a>
-              <Link to="/collections">All Catalog</Link>
               <a href="#contact">Contact</a>
             </>
           ) : (

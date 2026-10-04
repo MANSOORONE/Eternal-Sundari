@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { getProductBySlug, getProducts, getRelatedProducts } from '../../services/api';
+import { getProductBySlug, getRelatedProducts, generateVariantKey } from '../../services/api';
 import useCart from '../../hooks/useCart';
 import useWishlist from '../../hooks/useWishlist';
 import LuxuryProductCard from '../../components/LuxuryProductCard/LuxuryProductCard';
@@ -18,19 +18,13 @@ export default function ProductDetail({ onOpenCart }) {
   const [openAccordions, setOpenAccordions] = useState({ 0: true, 1: false, 2: false });
   const [addedNotice, setAddedNotice] = useState(false);
 
-  const { addItem, generateVariantKey } = useCart();
+  const { addItem } = useCart();
   const { isInWishlist, toggle } = useWishlist();
 
   useEffect(() => {
     let ignore = false;
 
     getProductBySlug(slug)
-      .then((data) => {
-        if (!data) {
-          return getProducts().then((all) => all[0]);
-        }
-        return data;
-      })
       .then((p) => {
         if (!ignore && p) {
           setProduct(p);
@@ -93,10 +87,11 @@ export default function ProductDetail({ onOpenCart }) {
 
   const activeImageSrc = images[activeImageIndex] || images[0];
 
-  // Stock resolution
+  // Variant availability comes only from the authoritative API response.
   const variantKey = generateVariantKey(product.sku, selectedColor?.code, selectedSize);
-  const stock = product.stockByVariant?.[variantKey] ?? 8;
-  const isOutOfStock = stock <= 0;
+  const selectedVariant = product.variants?.find((variant) => variant.variantKey === variantKey);
+  const isOutOfStock = !selectedVariant?.in_stock;
+  const stockLimit = 99;
 
   const hasComparePrice = product.comparePrice && Number(product.comparePrice) > Number(product.price);
   const formattedPrice = `₹${(Number(product.price) || 0).toLocaleString('en-IN')}`;
@@ -237,14 +232,12 @@ export default function ProductDetail({ onOpenCart }) {
           {/* Live Stock Indicator */}
           <div
             className={`pdp-stock-status ${
-              isOutOfStock ? 'pdp-stock-out' : stock <= 5 ? 'pdp-stock-low' : 'pdp-stock-in'
+              isOutOfStock ? 'pdp-stock-out' : 'pdp-stock-in'
             }`}
             id="stockIndicator"
           >
             {isOutOfStock
               ? '✕ Sold Out for Selected Variant'
-              : stock <= 5
-              ? `⚡ Only ${stock} left in atelier — Order soon`
               : '✓ In Stock — Ships within 24 hours'}
           </div>
 
@@ -266,9 +259,9 @@ export default function ProductDetail({ onOpenCart }) {
               <button
                 className="pdp-qty-btn"
                 id="qtyPlus"
-                disabled={quantity >= stock || isOutOfStock}
+                disabled={quantity >= stockLimit || isOutOfStock}
                 aria-label="Increase quantity"
-                onClick={() => setQuantity((q) => Math.min(stock, q + 1))}
+                onClick={() => setQuantity((q) => Math.min(stockLimit, q + 1))}
               >
                 +
               </button>

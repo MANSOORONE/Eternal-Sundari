@@ -2,6 +2,47 @@
    ETERNAL SUNDARI — Dynamic Catalog Grid Styles
    ========================================================================== */
 
+/* Canonical Collection Hero Banner from collection.html */
+.collection-hero {
+  padding: 140px 0 40px;
+  text-align: center;
+  background: linear-gradient(180deg, var(--color-bg-alt) 0%, var(--color-bg) 100%);
+  border-bottom: 1px solid rgba(212, 175, 106, 0.15);
+}
+
+.collection-hero-breadcrumb {
+  font-size: 0.8rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+  margin-bottom: 16px;
+}
+
+.collection-hero-breadcrumb a {
+  color: var(--color-text-muted);
+  transition: color 0.2s ease;
+}
+
+.collection-hero-breadcrumb a:hover {
+  color: var(--color-emerald);
+}
+
+.collection-hero-heading {
+  font-family: var(--font-display);
+  font-size: clamp(2.2rem, 5vw, 3.4rem);
+  color: var(--color-emerald);
+  margin-bottom: 14px;
+  font-weight: 500;
+}
+
+.collection-hero-sub {
+  max-width: 620px;
+  margin: 0 auto;
+  color: var(--color-text-muted);
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
 .catalog-section {
   padding: 80px 0;
   position: relative;

@@ -45,5 +45,26 @@ class Settings(BaseSettings):
             return v
         raise ValueError(v)
 
+    @property
+    def is_supabase_configured(self) -> bool:
+        """Returns True if Supabase URL and Secret Key are provided and URL is valid."""
+        url = self.SUPABASE_URL.strip() if self.SUPABASE_URL else ""
+        key = self.SUPABASE_SECRET_KEY.strip() if self.SUPABASE_SECRET_KEY else ""
+        return bool(url and key and (url.startswith("http://") or url.startswith("https://")))
+
+    @property
+    def is_production(self) -> bool:
+        """Returns True if the running environment is production."""
+        return self.ENVIRONMENT.lower() == "production"
+
+    def validate_production_requirements(self) -> None:
+        """Enforces that real Supabase configuration is present in production."""
+        if self.is_production and not self.is_supabase_configured:
+            raise RuntimeError(
+                "CRITICAL CONFIGURATION ERROR: Production environment requires valid "
+                "SUPABASE_URL and SUPABASE_SECRET_KEY. Local catalog fallback is strictly "
+                "prohibited in production."
+            )
+
 
 settings = Settings()

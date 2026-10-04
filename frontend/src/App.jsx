@@ -17,13 +17,39 @@ import ProductDetail from './pages/ProductDetail/ProductDetail';
 import Checkout from './customer/Checkout';
 import Account from './customer/Account';
 import Dashboard from './admin/Dashboard';
+import NotFound from './pages/NotFound/NotFound';
 
-function ScrollToTop() {
-  const { pathname } = useLocation();
+function ScrollManager() {
+  const { pathname, search, hash } = useLocation();
 
   useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [pathname]);
+    let cancelled = false;
+
+    const scroll = () => {
+      if (cancelled) return;
+
+      if (hash) {
+        const target = document.getElementById(decodeURIComponent(hash.slice(1)));
+        if (target) {
+          if (window.__lenis) {
+            window.__lenis.scrollTo(target, { immediate: true });
+          } else {
+            target.scrollIntoView({ behavior: 'auto', block: 'start' });
+          }
+          return;
+        }
+      }
+
+      if (window.__lenis) {
+        window.__lenis.scrollTo(0, { immediate: true });
+      } else {
+        window.scrollTo(0, 0);
+      }
+    };
+
+    requestAnimationFrame(scroll);
+    return () => { cancelled = true; };
+  }, [pathname, search, hash]);
 
   return null;
 }
@@ -39,7 +65,7 @@ export default function App() {
   return (
     <div className="app-root">
       {/* Scroll restoration */}
-      <ScrollToTop />
+      <ScrollManager />
 
       {/* Preloader */}
       {showPreloader && <Preloader onComplete={() => setShowPreloader(false)} />}
@@ -71,6 +97,7 @@ export default function App() {
         <Route path="/checkout" element={<Checkout />} />
         <Route path="/account" element={<Account />} />
         <Route path="/admin" element={<Dashboard />} />
+        <Route path="*" element={<NotFound />} />
       </Routes>
 
       {/* Site Footer */}

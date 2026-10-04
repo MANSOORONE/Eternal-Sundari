@@ -6,7 +6,7 @@ export default function CustomCursor() {
   const ringRef = useRef(null);
 
   useEffect(() => {
-    const isDesktop = window.matchMedia('(min-width: 901px)').matches && window.matchMedia('(hover: hover)').matches;
+    const isDesktop = window.matchMedia('(min-width: 901px)').matches;
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     if (!isDesktop || prefersReduced) return;
@@ -15,19 +15,44 @@ export default function CustomCursor() {
     const ring = ringRef.current;
     if (!dot || !ring) return;
 
-    let dotX = window.innerWidth / 2;
-    let dotY = window.innerHeight / 2;
-    let ringX = dotX;
-    let ringY = dotY;
+    let dotX = 0;
+    let dotY = 0;
+    let ringX = 0;
+    let ringY = 0;
+    let hasMoved = false;
 
     const onMouseMove = (e) => {
       dotX = e.clientX;
       dotY = e.clientY;
+      if (!hasMoved) {
+        hasMoved = true;
+        ringX = dotX;
+        ringY = dotY;
+        gsap.set(dot, { x: dotX, y: dotY });
+        gsap.set(ring, { x: ringX, y: ringY });
+        dot.classList.add('visible');
+        ring.classList.add('visible');
+      }
+    };
+
+    const onMouseLeaveDoc = () => {
+      dot.classList.remove('visible');
+      ring.classList.remove('visible');
+    };
+
+    const onMouseEnterDoc = () => {
+      if (hasMoved) {
+        dot.classList.add('visible');
+        ring.classList.add('visible');
+      }
     };
 
     window.addEventListener('mousemove', onMouseMove);
+    document.addEventListener('mouseleave', onMouseLeaveDoc);
+    document.addEventListener('mouseenter', onMouseEnterDoc);
 
     const tickerCallback = () => {
+      if (!hasMoved) return;
       ringX += (dotX - ringX) * 0.16;
       ringY += (dotY - ringY) * 0.16;
       gsap.set(dot, { x: dotX, y: dotY });
@@ -36,27 +61,34 @@ export default function CustomCursor() {
 
     gsap.ticker.add(tickerCallback);
 
-    const handleMouseEnter = () => ring.classList.add('hovered', 'glow');
-    const handleMouseLeave = () => ring.classList.remove('hovered', 'glow');
+    const interactiveSelector = 'a, button, [data-tilt], .lookbook-item, .product-card, .luxury-card';
 
-    const attachHoverListeners = () => {
-      const interactives = document.querySelectorAll('a, button, [data-tilt], .lookbook-item, .product-card');
-      interactives.forEach((el) => {
-        el.addEventListener('mouseenter', handleMouseEnter);
-        el.addEventListener('mouseleave', handleMouseLeave);
-      });
-      return interactives;
+    // Event delegation keeps hover states working for React-rendered cards that
+    // mount after this effect (e.g. Collection API results).
+    const onMouseOver = (event) => {
+      if (event.target.closest(interactiveSelector)) {
+        ring.classList.add('hovered', 'glow');
+      }
     };
 
-    const interactives = attachHoverListeners();
+    const onMouseOut = (event) => {
+      const from = event.target.closest(interactiveSelector);
+      const to = event.relatedTarget?.closest?.(interactiveSelector);
+      if (from && from !== to) {
+        ring.classList.remove('hovered', 'glow');
+      }
+    };
+
+    document.addEventListener('mouseover', onMouseOver);
+    document.addEventListener('mouseout', onMouseOut);
 
     return () => {
       window.removeEventListener('mousemove', onMouseMove);
+      document.removeEventListener('mouseleave', onMouseLeaveDoc);
+      document.removeEventListener('mouseenter', onMouseEnterDoc);
       gsap.ticker.remove(tickerCallback);
-      interactives.forEach((el) => {
-        el.removeEventListener('mouseenter', handleMouseEnter);
-        el.removeEventListener('mouseleave', handleMouseLeave);
-      });
+      document.removeEventListener('mouseover', onMouseOver);
+      document.removeEventListener('mouseout', onMouseOut);
     };
   }, []);
 

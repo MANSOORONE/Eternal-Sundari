@@ -1,94 +1,165 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { getProducts } from '../../services/api';
+import { getCategories, getProducts } from '../../services/api';
 import LuxuryProductCard from '../../components/LuxuryProductCard/LuxuryProductCard';
+
+const LAUNCH_CATEGORY = 'sarees';
+const DEFAULT_SORT = 'featured';
 
 export default function Collection() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const [categories, setCategories] = useState([]);
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [categoryLoading, setCategoryLoading] = useState(true);
+  const [error, setError] = useState('');
 
-  const selectedCategory = searchParams.get('category') || 'all';
-  const [sortOption, setSortOption] = useState('featured');
+  const categoryParam = searchParams.get('category') || LAUNCH_CATEGORY;
+  const subcategoryParam = searchParams.get('subcategory') || '';
+  const sortOption = searchParams.get('sort') || DEFAULT_SORT;
+
+  const launchCategory = useMemo(
+    () => categories.find((category) => category.slug === LAUNCH_CATEGORY),
+    [categories]
+  );
+
+  const subcategories = launchCategory?.subcategories || [];
+
+  useEffect(() => {
+    if (categoryParam !== LAUNCH_CATEGORY) {
+      const next = new URLSearchParams(searchParams);
+      next.set('category', LAUNCH_CATEGORY);
+      setSearchParams(next, { replace: true });
+    }
+  }, [categoryParam, searchParams, setSearchParams]);
 
   useEffect(() => {
     let ignore = false;
+    setCategoryLoading(true);
+
+    getCategories()
+      .then((data) => {
+        if (!ignore) setCategories(Array.isArray(data) ? data : []);
+      })
+      .catch((err) => {
+        console.error('Error fetching catalog categories:', err);
+        if (!ignore) setError(err.message || 'Unable to load the collection.');
+      })
+      .finally(() => {
+        if (!ignore) setCategoryLoading(false);
+      });
+
+    return () => {
+      ignore = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    let ignore = false;
+    setLoading(true);
+    setError('');
+
+    // Launch storefront intentionally exposes only the Sarees category.
+    const category = categoryParam === LAUNCH_CATEGORY ? LAUNCH_CATEGORY : LAUNCH_CATEGORY;
+
     getProducts({
-      category: selectedCategory === 'all' ? undefined : selectedCategory,
+      category,
+      subcategory: subcategoryParam || undefined,
       sort: sortOption
     })
       .then((data) => {
-        if (!ignore) {
-          setProducts(data);
-          setLoading(false);
-        }
+        if (!ignore) setProducts(data);
       })
       .catch((err) => {
         console.error('Error fetching collection products:', err);
+        if (!ignore) {
+          setProducts([]);
+          setError(err.message || 'Unable to load the collection.');
+        }
+      })
+      .finally(() => {
         if (!ignore) setLoading(false);
       });
 
     return () => {
       ignore = true;
     };
-  }, [selectedCategory, sortOption]);
+  }, [categoryParam, subcategoryParam, sortOption]);
 
-  const handleCategoryChange = (cat) => {
-    if (cat === 'all') {
-      searchParams.delete('category');
-      setSearchParams(searchParams);
-    } else {
-      setSearchParams({ category: cat });
-    }
+  const updateParams = (updates = {}) => {
+    const next = new URLSearchParams(searchParams);
+
+    Object.entries(updates).forEach(([key, value]) => {
+      if (value) next.set(key, value);
+      else next.delete(key);
+    });
+
+    setSearchParams(next);
   };
 
-  const categories = [
-    { id: 'all', label: 'All Curations' },
-    { id: 'sarees', label: 'Sarees' },
-    { id: 'kurtis', label: 'Kurtis' },
-    { id: 'western wear', label: 'Western Wear' }
-  ];
+  const handleSubcategoryChange = (slug) => {
+    updateParams({
+      category: LAUNCH_CATEGORY,
+      subcategory: subcategoryParam === slug ? null : slug
+    });
+  };
+
+  const handleSortChange = (value) => {
+    updateParams({
+      category: LAUNCH_CATEGORY,
+      sort: value === DEFAULT_SORT ? null : value
+    });
+  };
+
+  const activeSubcategory = subcategories.find((item) => item.slug === subcategoryParam);
+  const collectionTitle = activeSubcategory?.name || launchCategory?.name || 'Sarees';
 
   return (
     <div className="collection-page-wrap">
-      {/* COLLECTION HERO BANNER */}
       <section className="collection-hero">
         <div className="container">
           <nav className="collection-hero-breadcrumb" aria-label="Breadcrumb">
-            <Link to="/">Atelier</Link> &bull; <span>Curated Collections</span>
+            <Link to="/">Atelier</Link> &bull; <span>Sarees</span>
           </nav>
-          <h1 className="collection-hero-heading">Atelier Collections</h1>
+          <h1 className="collection-hero-heading">{collectionTitle}</h1>
           <p className="collection-hero-sub">
-            Handcrafted heirlooms, fluid silks, and bespoke couture curated for discerning women.
+            Timeless sarees curated for the Eternal Sundari woman — from everyday elegance to heirloom celebration.
           </p>
         </div>
       </section>
 
-      {/* DYNAMIC CATALOG GRID SECTION */}
       <main className="container catalog-section" id="collectionCatalogMount">
-        {/* Controls Toolbar */}
-        <div className="catalog-toolbar">
-          {/* Category Tabs */}
-          <div className="catalog-tabs" role="tablist" aria-label="Product categories">
-            {categories.map((c) => {
-              const isActive =
-                selectedCategory.toLowerCase() === c.id.toLowerCase() ||
-                (c.id === 'western wear' && selectedCategory.toLowerCase() === 'western-wear');
-              return (
-                <button
-                  key={c.id}
-                  className={`catalog-tab-btn ${isActive ? 'active' : ''}`}
-                  role="tab"
-                  aria-selected={isActive}
-                  onClick={() => handleCategoryChange(c.id)}
-                >
-                  {c.label}
-                </button>
-              );
-            })}
+        <div className="catalog-controls">
+          <div className="catalog-tabs" role="tablist" aria-label="Saree categories">
+            <button
+              type="button"
+              className={`catalog-tab ${!subcategoryParam ? 'active' : ''}`}
+              role="tab"
+              aria-selected={!subcategoryParam}
+              onClick={() => updateParams({ category: LAUNCH_CATEGORY, subcategory: null })}
+            >
+              All Sarees
+            </button>
+
+            {categoryLoading
+              ? null
+              : subcategories.map((subcategory) => {
+                  const isActive = subcategory.slug === subcategoryParam;
+                  return (
+                    <button
+                      type="button"
+                      key={subcategory.id}
+                      className={`catalog-tab ${isActive ? 'active' : ''}`}
+                      role="tab"
+                      aria-selected={isActive}
+                      onClick={() => handleSubcategoryChange(subcategory.slug)}
+                    >
+                      {subcategory.name}
+                    </button>
+                  );
+                })}
           </div>
 
-          {/* Sort Selector */}
           <div className="catalog-sort-wrap">
             <label htmlFor="catalogSortSelect" className="catalog-sort-label">
               Sort by:
@@ -98,7 +169,7 @@ export default function Collection() {
               className="catalog-sort-select"
               aria-label="Sort products"
               value={sortOption}
-              onChange={(e) => setSortOption(e.target.value)}
+              onChange={(event) => handleSortChange(event.target.value)}
             >
               <option value="featured">Featured Curation</option>
               <option value="newest">New Arrivals</option>
@@ -109,22 +180,37 @@ export default function Collection() {
           </div>
         </div>
 
-        {/* Grid Cards */}
-        {loading ? (
-          <div style={{ textAlign: 'center', padding: '60px 0' }}>
-            <p style={{ color: 'var(--color-emerald)', fontStyle: 'italic' }}>
-              Curating atelier pieces...
-            </p>
+        {error ? (
+          <div className="catalog-empty-state">
+            <h3>Collection Unavailable</h3>
+            <p>{error}</p>
+            <button className="btn btn-primary" type="button" onClick={() => window.location.reload()}>
+              Try Again
+            </button>
+          </div>
+        ) : loading ? (
+          <div className="dynamic-catalog-grid" id="catalogCardsGrid">
+            {[1, 2, 3, 4, 5, 6].map((idx) => (
+              <div
+                key={idx}
+                className="luxury-card skeleton"
+                style={{
+                  minHeight: '420px',
+                  background: 'rgba(0,0,0,0.03)',
+                  borderRadius: 'var(--radius-sm)'
+                }}
+              />
+            ))}
           </div>
         ) : products.length === 0 ? (
           <div className="catalog-empty-state">
-            <h3>No Pieces Found</h3>
-            <p>There are currently no pieces matching this curation category.</p>
+            <h3>No Sarees Found</h3>
+            <p>There are currently no pieces in this curation.</p>
           </div>
         ) : (
           <div className="dynamic-catalog-grid" id="catalogCardsGrid">
-            {products.map((p) => (
-              <LuxuryProductCard key={p.id} product={p} />
+            {products.map((product) => (
+              <LuxuryProductCard key={product.id} product={product} />
             ))}
           </div>
         )}
