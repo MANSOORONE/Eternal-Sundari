@@ -38,19 +38,22 @@ def run_validation():
     print("ETERNAL SUNDARI — PHASE 3 CONSOLIDATED MIGRATION VALIDATION")
     print("=" * 65)
 
-    # 1. Verify migrations directory contains EXACTLY ONE .sql file
-    migration_files = list(migrations_dir.glob("*.sql"))
-    assert len(migration_files) == 1, (
-        f"Expected exactly 1 migration file, found {len(migration_files)}: "
-        f"{[f.name for f in migration_files]}"
-    )
-    assert migration_files[0].name == "001_create_core_catalog_and_profiles.sql", (
-        f"Expected 001_create_core_catalog_and_profiles.sql, got {migration_files[0].name}"
-    )
+    # 1. Verify the baseline migration exists while allowing additive migrations.
+    # This repository now has migrations 001–005; asserting exactly one file was stale.
+    migration_files = sorted(migrations_dir.glob("*.sql"))
+    assert migration_1_path.exists(), f"Missing baseline migration: {migration_1_path}"
+    assert len(migration_files) >= 1, "No SQL migrations were found."
+    address_migration = migrations_dir / "005_create_customer_addresses.sql"
+    assert address_migration.exists(), "Missing saved-address migration 005."
+    address_sql = address_migration.read_text(encoding="utf-8")
+    assert "ALTER TABLE public.customer_addresses ENABLE ROW LEVEL SECURITY" in address_sql
+    assert "uq_customer_addresses_one_default" in address_sql
+    assert "GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.customer_addresses TO service_role" in address_sql
+    print(f"[OK] {len(migration_files)} additive migrations found; baseline and saved-address security checks passed.")
     assert products_json_path.exists(), f"Missing {products_json_path}"
     assert seed_sql_path.exists(), f"Missing {seed_sql_path}"
     assert migration_1_path.exists(), f"Missing {migration_1_path}"
-    print("[OK] Exactly one consolidated migration file exists: 001_create_core_catalog_and_profiles.sql")
+    print("[OK] Baseline migration exists; additive migrations are permitted.")
 
     # 2. Verify Migration 1 Schema Architecture & Constraints
     with open(migration_1_path, "r", encoding="utf-8") as f:

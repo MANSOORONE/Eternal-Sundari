@@ -24,6 +24,7 @@ class Settings(BaseSettings):
 
     # Future integration placeholders (Phase 3 & beyond)
     SUPABASE_URL: str = ""
+    SUPABASE_ANON_KEY: str = ""
     SUPABASE_SECRET_KEY: str = ""
     RAZORPAY_KEY_ID: str = ""
     RAZORPAY_KEY_SECRET: str = ""

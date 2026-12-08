@@ -7,7 +7,7 @@ Phase 4.8 rule:
 No products.json fallback and no in-code catalog mirror are used at runtime.
 Raw variant stock remains server-side; public responses expose only `in_stock`.
 """
-
+from uuid import UUID
 import logging
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -341,7 +341,15 @@ class CatalogService:
 
         # Resolve by exact identifier fields in a deterministic order.
         row = None
-        for field in ("product_id", "slug", "legacy_id", "id"):
+        lookup_fields = ("product_id", "slug", "legacy_id")
+
+        try:
+            UUID(identifier)
+            lookup_fields += ("id",)
+        except (ValueError, AttributeError, TypeError):
+            pass
+
+        for field in lookup_fields:
             response = (
                 client.table("products")
                 .select("*")
