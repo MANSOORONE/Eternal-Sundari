@@ -216,6 +216,11 @@ class CartStore {
     return false;
   }
 
+  replaceFromServer(items) {
+    this._items = items.map(item => ({ ...item }));
+    this._persist();
+  }
+
   clear() {
     this._items = [];
     this._persist();

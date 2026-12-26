@@ -24,6 +24,10 @@ class Settings(BaseSettings):
 
     # Enable only after reviewed migrations 006–019 are verified in staging.
     PHASE1_SCHEMA_READY: bool = False
+    # Independently gated until the additional RPC draft, security and providers are reviewed.
+    PHASE1_COMMERCE_RPC_READY: bool = False
+    PHASE1_AUTH_PROVIDERS_READY: bool = False
+    PHASE1_ADMIN_READY: bool = False
 
     # Future integration placeholders (Phase 3 & beyond)
     SUPABASE_URL: str = ""

@@ -40,6 +40,36 @@ def _run(operation, message: str):
         raise HTTPException(status_code=503, detail=message) from None
 
 
+def _atomic_ready():
+    return settings.PHASE1_SCHEMA_READY and settings.PHASE1_COMMERCE_RPC_READY
+
+
+def _atomic_write(current_user, operation, address_id=None, payload=None):
+    if current_user.get("role") != "customer":
+        raise HTTPException(403, "Customer account required.")
+    try:
+        result = _db().rpc("phase1_address_write", {
+            "p_customer": _customer_id(current_user),
+            "p_address": str(address_id) if address_id is not None else None,
+            "p_operation": operation,
+            "p_payload": payload or {},
+        }).execute().data
+        if not isinstance(result, dict):
+            raise RuntimeError("Missing address result")
+        return result
+    except HTTPException:
+        raise
+    except Exception as exc:
+        tag = getattr(exc, "message", "")
+        if tag == "ES_ADDRESS_NOT_FOUND":
+            raise HTTPException(404, "Address not found.") from None
+        if tag == "ES_DEFAULT_REQUIRED":
+            raise HTTPException(409, "Choose another default address first.") from None
+        if tag == "ES_INVALID_ADDRESS":
+            raise HTTPException(400, "Invalid address request.") from None
+        raise HTTPException(503, "Address service unavailable.") from None
+
+
 def _list(db, customer_id: str):
     return (db.table("customer_addresses").select("*").eq("customer_id", customer_id)
             .order("is_default", desc=True).order("created_at", desc=True).execute().data or [])
@@ -57,6 +87,8 @@ def list_addresses(current_user: dict = Depends(get_current_user)):
 
 @router.post("", response_model=AddressResponse, status_code=status.HTTP_201_CREATED)
 def create_address(payload: AddressCreate, current_user: dict = Depends(get_current_user)):
+    if _atomic_ready():
+        return _atomic_write(current_user, "create", payload=payload.model_dump(mode="json"))
     customer_id = _customer_id(current_user)
     def operation():
         db = _db()
@@ -81,6 +113,8 @@ def update_address(address_id: UUID, payload: AddressUpdate, current_user: dict 
     changes = payload.model_dump(exclude_unset=True)
     if not changes:
         raise HTTPException(status_code=400, detail="Provide at least one address field to update.")
+    if _atomic_ready():
+        return _atomic_write(current_user, "update", address_id, changes)
     if settings.PHASE1_SCHEMA_READY and "is_default" in changes:
         if changes == {"is_default": True}:
             return set_default(address_id, current_user)
@@ -101,6 +135,8 @@ def update_address(address_id: UUID, payload: AddressUpdate, current_user: dict 
 
 @router.post("/{address_id}/default", response_model=AddressResponse)
 def set_default(address_id: UUID, current_user: dict = Depends(get_current_user)):
+    if _atomic_ready():
+        return _atomic_write(current_user, "default", address_id)
     customer_id = _customer_id(current_user)
     def operation():
         db = _db()
@@ -121,6 +157,9 @@ def set_default(address_id: UUID, current_user: dict = Depends(get_current_user)
 
 @router.delete("/{address_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_address(address_id: UUID, current_user: dict = Depends(get_current_user)):
+    if _atomic_ready():
+        _atomic_write(current_user, "delete", address_id)
+        return None
     customer_id = _customer_id(current_user)
     def operation():
         db = _db()

@@ -9,6 +9,8 @@ import {
   updateMyProfile,
 } from '../services/customerProfile';
 import AddressBook from './AddressBook';
+import AlternativeSignIn from './AlternativeSignIn';
+import CommerceSyncPanel from './CommerceSyncPanel';
 
 const ACCOUNT_SECTIONS = [
   { id: 'overview', label: 'Overview', description: 'Your account at a glance' },
@@ -307,7 +309,7 @@ export default function Account() {
             </nav>
             <button type="button" className="es-account-signout" onClick={handleSignOut}>Sign out</button>
           </aside>
-          <div className="es-account-content">{renderSection()}</div>
+          <div className="es-account-content">{renderSection()}<CommerceSyncPanel key={session.user?.id || "customer"} accessToken={session.access_token} /></div>
         </div>
       ) : (
         <section className="es-account-auth-card">
@@ -327,6 +329,7 @@ export default function Account() {
             {input('Password', { value: form.password, onChange: updateField('password'), type: 'password', autoComplete: mode === 'signup' ? 'new-password' : 'current-password', minLength: mode === 'signup' ? 8 : 1, maxLength: 128, required: true })}
             <button type="submit" className="btn btn-primary es-account-submit" disabled={busy}>{busy ? 'Please wait…' : mode === 'signup' ? 'Create Account' : 'Sign In'}</button>
           </form>
+          <AlternativeSignIn onSignedIn={nextSession => { setSession(nextSession); setSection('overview'); setMessage('You are signed in.'); }} />
           <p className="es-account-auth-footnote">Your account is handled securely through the Eternal Sundari backend.</p>
         </section>
       )}

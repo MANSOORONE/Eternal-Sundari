@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import useCart from '../../hooks/useCart';
 import { shippingEstimate } from '../../services/variantIdentity.js';
+import CommerceSyncPanel from '../../customer/CommerceSyncPanel';
+import { readAuthSession } from '../../services/customerProfile';
 
 export default function CartDrawer({ isOpen, onClose }) {
   const { items, subtotal, savings, count, updateQuantity, removeItem } = useCart();
@@ -79,6 +81,8 @@ export default function CartDrawer({ isOpen, onClose }) {
             />
           </div>
         </div>
+
+        {isOpen && <CommerceSyncPanel key={readAuthSession()?.user?.id || "guest"} accessToken={readAuthSession()?.access_token || null} />}
 
         {/* Inventory Alert Message */}
         {alertMsg && (

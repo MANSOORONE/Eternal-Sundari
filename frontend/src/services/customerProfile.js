@@ -86,3 +86,36 @@ export async function updateMyProfile(values) {
     throw error;
   }
 }
+
+// Alternate sign-in helpers. Disabled unless both frontend and backend are configured.
+export const alternateAuthEnabled = import.meta.env.VITE_PHASE1_AUTH_ENABLED === 'true';
+
+function requireAlternateAuth() {
+  if (!alternateAuthEnabled) throw new Error('Alternative sign-in is not enabled.');
+}
+
+export async function startCustomerOtp(destination) {
+  requireAlternateAuth();
+  return request('/auth/otp/start', { method: 'POST', body: JSON.stringify(destination) });
+}
+
+export async function verifyCustomerOtp(destination, token) {
+  requireAlternateAuth();
+  const session = await request('/auth/otp/verify', {
+    method: 'POST', body: JSON.stringify({ ...destination, token })
+  });
+  saveAuthSession(session);
+  return session;
+}
+
+export async function getGoogleChallenge() {
+  requireAlternateAuth();
+  return request('/auth/google/challenge', { method: 'POST' });
+}
+
+export async function signInWithGoogleCredential(id_token, nonce) {
+  requireAlternateAuth();
+  const session = await request('/auth/google', { method: 'POST', body: JSON.stringify({ id_token, nonce }) });
+  saveAuthSession(session);
+  return session;
+}

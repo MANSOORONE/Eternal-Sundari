@@ -24,3 +24,11 @@ api_router.include_router(
 
 from app.api.v1.checkout import router as checkout_router
 api_router.include_router(checkout_router)
+
+from app.api.v1.commerce import router as commerce_router
+from app.api.v1.phase1_auth import router as phase1_auth_router
+from app.api.v1.admin_access import router as admin_access_router
+
+api_router.include_router(commerce_router)
+api_router.include_router(phase1_auth_router)
+api_router.include_router(admin_access_router)
