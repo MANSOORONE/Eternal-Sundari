@@ -12,6 +12,8 @@ import logging
 from typing import Any, Dict, List, Optional, Tuple
 
 from app.db.supabase import get_supabase_client
+from app.core.config import settings
+from app.services.inventory import load_variant_availability, InventoryUnavailableError
 from app.schemas.catalog import (
     CategoryResponse,
     ProductColor,
@@ -38,6 +40,15 @@ class CatalogService:
         return client
 
     @staticmethod
+    def _inventory_availability(client, variants):
+        if not settings.PHASE1_SCHEMA_READY:
+            return None  # Pre-migration compatibility, never a post-cutover fallback.
+        try:
+            return load_variant_availability(client, variants)
+        except InventoryUnavailableError:
+            raise CatalogUnavailableError("Authoritative inventory is unavailable") from None
+
+    @staticmethod
     def _category_response(row: Dict[str, Any], children: List[CategoryResponse]) -> CategoryResponse:
         return CategoryResponse(
             id=str(row["id"]),
@@ -61,7 +72,10 @@ class CatalogService:
             .order("sort_order")
             .execute()
         )
-        return response.data or []
+        rows = response.data or []
+        if settings.PHASE1_SCHEMA_READY:
+            rows = [row for row in rows if row.get("archived_at") is None]
+        return rows
 
     @staticmethod
     def _resolve_category(
@@ -116,7 +130,7 @@ class CatalogService:
         return self._build_category_tree(rows)
 
     @staticmethod
-    def _public_variant(row: Dict[str, Any]) -> ProductVariantPublic:
+    def _public_variant(row: Dict[str, Any], availability: Optional[Dict[str, int]] = None) -> ProductVariantPublic:
         return ProductVariantPublic(
             id=str(row["id"]),
             variant_id=row["variant_id"],
@@ -125,7 +139,8 @@ class CatalogService:
             color_hex=row["color_hex"],
             color_code=row["color_code"],
             size=row["size"],
-            in_stock=int(row.get("stock", 0)) > 0,
+            in_stock=(availability[str(row["id"])] if availability is not None else int(row.get("stock", 0))) > 0,
+            price_override=row.get("price_override") if availability is not None else None,
             active=row.get("active", True),
         )
 
@@ -159,9 +174,10 @@ class CatalogService:
         variants: List[Dict[str, Any]],
         images: List[Dict[str, Any]],
         detail: bool = False,
+        availability: Optional[Dict[str, int]] = None,
     ) -> ProductSummaryResponse:
         product_uuid = str(row["id"])
-        public_variants = [CatalogService._public_variant(v) for v in variants]
+        public_variants = [CatalogService._public_variant(v, availability) for v in variants]
         colors: List[ProductColor] = []
         seen_colors = set()
         sizes: List[str] = []
@@ -262,6 +278,8 @@ class CatalogService:
             return []
 
         query = client.table("products").select("*").eq("active", True)
+        if settings.PHASE1_SCHEMA_READY:
+            query = query.eq("publication_status", "published")
         if category_row:
             query = query.eq("category_id", category_row["id"])
         if subcategory_row:
@@ -303,6 +321,7 @@ class CatalogService:
             .execute()
         )
 
+        availability = self._inventory_availability(client, variants_response.data or [])
         variants_by_product: Dict[str, List[Dict[str, Any]]] = {}
         for variant in variants_response.data or []:
             variants_by_product.setdefault(str(variant["product_id"]), []).append(variant)
@@ -317,7 +336,7 @@ class CatalogService:
             if not category_obj or not category_obj.get("active"):
                 continue
             subcategory_obj = category_map.get(str(row["subcategory_id"])) if row.get("subcategory_id") else None
-            if subcategory_obj and not subcategory_obj.get("active"):
+            if row.get("subcategory_id") and (not subcategory_obj or not subcategory_obj.get("active")):
                 continue
             results.append(
                 self._build_product(
@@ -326,6 +345,7 @@ class CatalogService:
                     subcategory_obj,
                     variants_by_product.get(str(row["id"]), []),
                     images_by_product.get(str(row["id"]), []),
+                    availability=availability,
                 )
             )
 
@@ -350,15 +370,10 @@ class CatalogService:
             pass
 
         for field in lookup_fields:
-            response = (
-                client.table("products")
-                .select("*")
-                .eq("active", True)
-                .in_("category_id", category_ids)
-                .eq(field, identifier)
-                .limit(1)
-                .execute()
-            )
+            query = client.table("products").select("*").eq("active", True)
+            if settings.PHASE1_SCHEMA_READY:
+                query = query.eq("publication_status", "published")
+            response = query.in_("category_id", category_ids).eq(field, identifier).limit(1).execute()
             if response.data:
                 row = response.data[0]
                 break
@@ -366,7 +381,7 @@ class CatalogService:
         if row is None:
             return None
         subcategory = category_map.get(str(row["subcategory_id"])) if row.get("subcategory_id") else None
-        if subcategory and not subcategory.get("active"):
+        if row.get("subcategory_id") and (not subcategory or not subcategory.get("active")):
             return None
 
         variants_response = (
@@ -395,6 +410,7 @@ class CatalogService:
             variants_response.data or [],
             images_response.data or [],
             detail=True,
+            availability=self._inventory_availability(client, variants_response.data or []),
         )
 
     async def get_product_variants(self, identifier: str) -> Optional[List[ProductVariantPublic]]:

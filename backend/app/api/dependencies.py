@@ -45,10 +45,13 @@ def get_current_user(
     db = get_supabase_client()
     if db is None:
         raise HTTPException(503, "Customer profile service is unavailable.")
+    columns = "id,customer_id,admin_id,email,full_name,phone,role,avatar_url"
+    if settings.PHASE1_SCHEMA_READY:
+        columns += ",account_status"
     try:
         result = (
             db.table("profiles")
-            .select("id,customer_id,admin_id,email,full_name,phone,role,avatar_url")
+            .select(columns)
             .eq("id", str(user_id))
             .maybe_single()
             .execute()
@@ -60,11 +63,16 @@ def get_current_user(
 
     if not profile:
         raise HTTPException(403, "No profile is associated with this account.")
+    if settings.PHASE1_SCHEMA_READY and profile.get("account_status") != "active":
+        raise HTTPException(403, "Account is not active.")
     profile["email"] = email  # verified Auth identity; role comes from DB
     return profile
 
 
 def require_admin(current_user: dict[str, Any] = Depends(get_current_user)) -> dict[str, Any]:
+    # Do not treat a coarse legacy role as Phase 1 admin authorization.
+    if settings.PHASE1_SCHEMA_READY:
+        raise HTTPException(403, "Phase 1 administrator authorization is not enabled.")
     if current_user.get("role") != "admin":
         raise HTTPException(status_code=403, detail="Administrator access required.")
     return current_user

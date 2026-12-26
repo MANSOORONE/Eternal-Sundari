@@ -21,3 +21,6 @@ api_router.include_router(
     customer_addresses_router,
     tags=["Customer Addresses"],
 )
+
+from app.api.v1.checkout import router as checkout_router
+api_router.include_router(checkout_router)

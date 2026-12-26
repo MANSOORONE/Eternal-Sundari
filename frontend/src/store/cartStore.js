@@ -4,9 +4,11 @@
  * Dispatches 'es:cart-updated' CustomEvent and supports listener subscriptions.
  */
 
+import { matchesCartLine, shippingEstimate, FREE_SHIPPING_THRESHOLD } from '../services/variantIdentity.js';
+
 const STORAGE_KEY = 'es_cart_v1';
 const CURRENT_VERSION = 1;
-export const FREE_SHIPPING_THRESHOLD = 15000;
+export { FREE_SHIPPING_THRESHOLD };
 
 class CartStore {
   constructor() {
@@ -20,7 +22,7 @@ class CartStore {
     if (this._isInitialized) return;
     try {
       if (typeof window !== 'undefined' && window.localStorage) {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        const raw = window.localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
           if (parsed && parsed.version === CURRENT_VERSION && Array.isArray(parsed.items)) {
@@ -46,7 +48,7 @@ class CartStore {
           version: CURRENT_VERSION,
           items: this._items
         };
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
       }
     } catch (e) {
       console.error('[CartStore] Failed to write storage:', e);
@@ -116,9 +118,7 @@ class CartStore {
       return sum;
     }, 0);
 
-    const freeShippingRemaining = Math.max(0, FREE_SHIPPING_THRESHOLD - subtotal);
-    const eligibleForFreeShipping = subtotal >= FREE_SHIPPING_THRESHOLD;
-    const freeShippingPercent = Math.min(100, Math.round((subtotal / FREE_SHIPPING_THRESHOLD) * 100));
+    const { freeShippingRemaining, eligibleForFreeShipping, freeShippingPercent } = shippingEstimate(subtotal);
 
     return {
       count,
@@ -142,11 +142,19 @@ class CartStore {
     const size = variant.size || product.sizes?.[0] || 'Free Size';
     const variantKey = variant.variantKey || this.generateVariantKey(product.sku, color.code, size);
 
-    const existingIndex = this._items.findIndex((item) => item.variantKey === variantKey);
-
-    if (existingIndex >= 0) {
-      this._items[existingIndex].quantity += qtyToAdd;
-      this._items[existingIndex].updatedAt = new Date().toISOString();
+    const variantId = variant.variantId || null;
+    const sameLine = item => matchesCartLine(item, product.id, variantId, color.code, size);
+    const matching = this._items.filter(sameLine);
+    if (matching.length) {
+      // Upgrade old SKU-derived identities lazily without dropping quantities.
+      const total = matching.reduce((sum, item) => sum + Number(item.quantity), 0) + qtyToAdd;
+      const merged = {
+        ...matching[0], variantKey, variantId: variantId || matching[0].variantId || null,
+        sku: product.sku || matching[0].sku, price: Number(variant.price ?? product.price),
+        quantity: total, updatedAt: new Date().toISOString()
+      };
+      this._items = this._items.filter(item => !sameLine(item));
+      this._items.push(merged);
     } else {
       const primaryImage =
         Array.isArray(product.images) && product.images.length > 0
@@ -155,6 +163,7 @@ class CartStore {
 
       const newItem = {
         variantKey,
+        variantId,
         productId: product.id,
         sku: product.sku || '',
         name: product.name || '',
@@ -165,7 +174,7 @@ class CartStore {
           code: color.code || 'DEF'
         },
         size: size,
-        price: Number(product.price) || 0,
+        price: Number(variant.price ?? product.price) || 0,
         comparePrice: Number(product.comparePrice) || 0,
         currency: product.currency || 'INR',
         image: primaryImage,

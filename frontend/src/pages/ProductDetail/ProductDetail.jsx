@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { getProductBySlug, getRelatedProducts, generateVariantKey } from '../../services/api';
+import { getProductBySlug, getRelatedProducts } from '../../services/api';
+import { selectVariant } from '../../services/variantIdentity.js';
 import useCart from '../../hooks/useCart';
 import useWishlist from '../../hooks/useWishlist';
 import LuxuryProductCard from '../../components/LuxuryProductCard/LuxuryProductCard';
@@ -88,13 +89,14 @@ export default function ProductDetail({ onOpenCart }) {
   const activeImageSrc = images[activeImageIndex] || images[0];
 
   // Variant availability comes only from the authoritative API response.
-  const variantKey = generateVariantKey(product.sku, selectedColor?.code, selectedSize);
-  const selectedVariant = product.variants?.find((variant) => variant.variantKey === variantKey);
+  const selectedVariant = selectVariant(product.variants, selectedColor?.code, selectedSize);
+  const variantKey = selectedVariant?.id || selectedVariant?.variantKey;
   const isOutOfStock = !selectedVariant?.in_stock;
   const stockLimit = 99;
 
-  const hasComparePrice = product.comparePrice && Number(product.comparePrice) > Number(product.price);
-  const formattedPrice = `₹${(Number(product.price) || 0).toLocaleString('en-IN')}`;
+  const selectedPrice = selectedVariant?.price_override ?? product.price;
+  const hasComparePrice = product.comparePrice && Number(product.comparePrice) > Number(selectedPrice);
+  const formattedPrice = `₹${(Number(selectedPrice) || 0).toLocaleString('en-IN')}`;
   const formattedComparePrice = hasComparePrice
     ? `₹${Number(product.comparePrice).toLocaleString('en-IN')}`
     : '';
@@ -115,7 +117,9 @@ export default function ProductDetail({ onOpenCart }) {
       {
         color: selectedColor,
         size: selectedSize,
-        variantKey
+        variantKey,
+        variantId: selectedVariant.id,
+        price: selectedPrice
       },
       quantity
     );

@@ -8,6 +8,8 @@
  * - This adapter performs only one compatibility normalization step for React.
  */
 
+import { selectVariant } from "./variantIdentity.js";
+
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
 const API_PREFIX = `${API_BASE_URL}/api/v1`;
 
@@ -60,7 +62,7 @@ function normalizeProduct(product) {
     variants: Array.isArray(product.variants)
       ? product.variants.map((variant) => ({
           ...variant,
-          variantKey: generateVariantKey(product.sku, variant.color_code, variant.size)
+          variantKey: variant.id || generateVariantKey(product.sku, variant.color_code, variant.size)
         }))
       : []
   };
@@ -123,6 +125,37 @@ export async function getRelatedProducts(productId, category, limit = 3) {
   return products.filter((product) => product.id !== productId).slice(0, limit);
 }
 
+// Resolve v1 cart lines against fresh authoritative product data, without changing
+// persisted cart contents on failure. Send no client price or product SKU.
+export async function getCheckoutQuote(items, pin, paymentMethod) {
+  const products = new Map();
+  const quantities = new Map();
+  for (const item of items) {
+    if (!products.has(item.productId)) {
+      const product = await getProductById(item.productId);
+      if (!product) throw new Error('An item is no longer available.');
+      products.set(item.productId, product);
+    }
+    const product = products.get(item.productId);
+    const variant = item.variantId
+      ? product.variants.find(v => v.id === item.variantId)
+      : selectVariant(product.variants, item.color?.code, item.size);
+    if (!variant?.id || !variant.in_stock) throw new Error('An item is no longer available.');
+    const quantity = Number(item.quantity);
+    if (!Number.isInteger(quantity) || quantity < 1) throw new Error('Invalid cart quantity.');
+    const combined = (quantities.get(variant.id) || 0) + quantity;
+    if (combined > 99) throw new Error('Quantity exceeds the per-item limit.');
+    quantities.set(variant.id, combined);
+  }
+  return request('/checkout/quote', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      items: [...quantities].map(([variant_id, quantity]) => ({ variant_id, quantity })),
+      pin, payment_method: paymentMethod
+    })
+  });
+}
+
 export default {
   getProducts,
   getProductBySlug,
@@ -131,5 +164,6 @@ export default {
   getFeaturedProducts,
   getNewArrivals,
   getRelatedProducts,
-  generateVariantKey
+  generateVariantKey,
+  getCheckoutQuote
 };

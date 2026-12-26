@@ -5,6 +5,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, status
 from app.api.dependencies import get_current_user
 from app.db.supabase import get_supabase_client
+from app.core.config import settings
 from app.schemas.customer_address import AddressCreate, AddressResponse, AddressUpdate
 
 logger = logging.getLogger("eternal_sundari.api.customer_addresses")
@@ -61,6 +62,8 @@ def create_address(payload: AddressCreate, current_user: dict = Depends(get_curr
         db = _db()
         existing = _list(db, customer_id)
         make_default = bool(payload.is_default or not existing)
+        if make_default and settings.PHASE1_SCHEMA_READY:
+            raise HTTPException(status_code=503, detail="Atomic default-address creation is not yet enabled.")
         if make_default:
             _clear_default(db, customer_id)
         data = payload.model_dump()
@@ -78,6 +81,10 @@ def update_address(address_id: UUID, payload: AddressUpdate, current_user: dict 
     changes = payload.model_dump(exclude_unset=True)
     if not changes:
         raise HTTPException(status_code=400, detail="Provide at least one address field to update.")
+    if settings.PHASE1_SCHEMA_READY and "is_default" in changes:
+        if changes == {"is_default": True}:
+            return set_default(address_id, current_user)
+        raise HTTPException(status_code=409, detail="Use the default-address endpoint separately from address edits.")
     def operation():
         db = _db()
         found = db.table("customer_addresses").select("id").eq("id", str(address_id)).eq("customer_id", customer_id).limit(1).execute()
@@ -100,8 +107,12 @@ def set_default(address_id: UUID, current_user: dict = Depends(get_current_user)
         found = db.table("customer_addresses").select("id").eq("id", str(address_id)).eq("customer_id", customer_id).limit(1).execute()
         if not found.data:
             raise HTTPException(status_code=404, detail="Address not found.")
-        _clear_default(db, customer_id)
-        result = db.table("customer_addresses").update({"is_default": True}).eq("id", str(address_id)).eq("customer_id", customer_id).execute()
+        if settings.PHASE1_SCHEMA_READY:
+            db.rpc("phase1_set_default_address", {"p_customer": customer_id, "p_address": str(address_id)}).execute()
+            result = db.table("customer_addresses").select("*").eq("id", str(address_id)).eq("customer_id", customer_id).limit(1).execute()
+        else:
+            _clear_default(db, customer_id)
+            result = db.table("customer_addresses").update({"is_default": True}).eq("id", str(address_id)).eq("customer_id", customer_id).execute()
         if not result.data:
             raise HTTPException(status_code=404, detail="Address not found.")
         return result.data[0]
@@ -117,6 +128,8 @@ def delete_address(address_id: UUID, current_user: dict = Depends(get_current_us
         if not found.data:
             raise HTTPException(status_code=404, detail="Address not found.")
         was_default = bool(found.data[0]["is_default"])
+        if was_default and settings.PHASE1_SCHEMA_READY:
+            raise HTTPException(status_code=503, detail="Atomic default-address deletion is not yet enabled.")
         db.table("customer_addresses").delete().eq("id", str(address_id)).eq("customer_id", customer_id).execute()
         if was_default:
             remaining = _list(db, customer_id)

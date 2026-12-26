@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import useCart from '../../hooks/useCart';
-import { FREE_SHIPPING_THRESHOLD } from '../../store/cartStore';
+import { shippingEstimate } from '../../services/variantIdentity.js';
 
 export default function CartDrawer({ isOpen, onClose }) {
   const { items, subtotal, savings, count, updateQuantity, removeItem } = useCart();
@@ -18,8 +18,7 @@ export default function CartDrawer({ isOpen, onClose }) {
     }, 400);
   };
 
-  const remainingShipping = Math.max(0, FREE_SHIPPING_THRESHOLD - subtotal);
-  const shippingPercent = Math.min(100, Math.round((subtotal / FREE_SHIPPING_THRESHOLD) * 100));
+  const { freeShippingRemaining: remainingShipping, freeShippingPercent: shippingPercent, eligibleForFreeShipping } = shippingEstimate(subtotal);
 
   const resolveItemImg = (src) => {
     if (!src) return '/assets/main_logo.png';
@@ -66,10 +65,10 @@ export default function CartDrawer({ isOpen, onClose }) {
         {/* Free Shipping Bar */}
         <div className="cart-shipping-bar" id="drawerShippingBar">
           <p className="cart-shipping-msg" id="drawerShippingMsg">
-            {subtotal >= FREE_SHIPPING_THRESHOLD ? (
-              <><strong>✓ Unlocked:</strong> Complimentary White-Glove Delivery</>
+            {eligibleForFreeShipping ? (
+              <><strong>Estimated free delivery</strong> — subject to PIN and checkout confirmation</>
             ) : (
-              <>Add <strong>₹{remainingShipping.toLocaleString('en-IN')}</strong> for complimentary delivery</>
+              <>Add <strong>₹{remainingShipping.toLocaleString('en-IN')}</strong> toward estimated free delivery (subject to PIN)</>
             )}
           </p>
           <div className="cart-shipping-track">

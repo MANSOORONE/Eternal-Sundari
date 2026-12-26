@@ -37,6 +37,7 @@ class ProductVariantPublic(BaseModel):
     color_code: str
     size: str
     in_stock: bool
+    price_override: Optional[float] = None
     active: bool = True
 
 

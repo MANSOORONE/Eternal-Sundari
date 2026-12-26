@@ -22,6 +22,9 @@ class Settings(BaseSettings):
         "http://localhost:4173"
     ]
 
+    # Enable only after reviewed migrations 006–019 are verified in staging.
+    PHASE1_SCHEMA_READY: bool = False
+
     # Future integration placeholders (Phase 3 & beyond)
     SUPABASE_URL: str = ""
     SUPABASE_ANON_KEY: str = ""

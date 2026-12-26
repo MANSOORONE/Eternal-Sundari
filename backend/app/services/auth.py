@@ -55,10 +55,13 @@ class AuthService:
 
     @staticmethod
     def _get_profile(user_id: str) -> dict[str, Any]:
+        columns = "id,customer_id,admin_id,email,full_name,phone,role,avatar_url"
+        if settings.PHASE1_SCHEMA_READY:
+            columns += ",account_status"
         try:
             result = (
                 AuthService._profile_client().table("profiles")
-                .select("id,customer_id,admin_id,email,full_name,phone,role,avatar_url")
+                .select(columns)
                 .eq("id", user_id).maybe_single().execute()
             )
             if not result.data:
@@ -119,6 +122,8 @@ class AuthService:
         user_id = str(user.id)
         customer_id = AuthService._create_profile(user_id, None, None)
         profile = AuthService._get_profile(user_id)
+        if settings.PHASE1_SCHEMA_READY and profile.get("account_status") != "active":
+            raise HTTPException(403, "Account is not active.")
         role = profile.get("role")
         if role not in ("customer", "admin"):
             logger.error("Unexpected profile role for user ID %s.", user_id)
