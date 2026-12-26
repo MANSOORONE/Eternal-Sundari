@@ -10,14 +10,14 @@ CREATE TABLE public.orders (
  shipping numeric(12,2) NOT NULL DEFAULT 0 CHECK(shipping>=0), cod_fee numeric(12,2) NOT NULL DEFAULT 0 CHECK(cod_fee>=0), tax numeric(12,2) NOT NULL DEFAULT 0 CHECK(tax>=0), grand_total numeric(12,2) NOT NULL CHECK(grand_total=subtotal-discount+shipping+cod_fee AND tax<=grand_total),
  coupon_code_snapshot text, shipping_address jsonb NOT NULL CHECK(jsonb_typeof(shipping_address)='object'), billing_address jsonb, shipping_method_snapshot jsonb NOT NULL DEFAULT '{}', customer_note text,
  placed_at timestamptz NOT NULL DEFAULT now(), confirmed_at timestamptz, dispatched_at timestamptz, delivered_at timestamptz, cancelled_at timestamptz, updated_at timestamptz NOT NULL DEFAULT now(),
- CHECK(payment_method<>'cod' OR order_status IN ('pending_cod_verification','cancelled','payment_failed') OR phone_verified_at IS NOT NULL), CHECK(payment_method='cod' OR cod_fee=0)
+ CHECK(payment_method<>'cod' OR order_status IN ('pending_cod_verification','cancelled','payment_failed') OR phone_verified_at IS NOT NULL), CHECK(payment_method='cod' OR cod_fee=0), CHECK(length(trim(contact_name))>0 AND length(trim(contact_phone))>0)
 );
 CREATE INDEX phase1_orders_customer ON public.orders(customer_id,placed_at);
 CREATE TABLE public.order_items (
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(), order_id uuid NOT NULL REFERENCES public.orders(id), product_id uuid REFERENCES public.products(id), variant_id uuid, product_name text NOT NULL, sku_snapshot text NOT NULL, variant_snapshot jsonb, image_snapshot text,
  quantity integer NOT NULL CHECK(quantity>0), unit_price numeric(12,2) NOT NULL CHECK(unit_price>=0), discount numeric(12,2) NOT NULL DEFAULT 0 CHECK(discount>=0), taxable_amount numeric(12,2) NOT NULL CHECK(taxable_amount>=0), tax_rate numeric(7,4) NOT NULL CHECK(tax_rate>=0), tax_amount numeric(12,2) NOT NULL CHECK(tax_amount>=0),
  line_total numeric(12,2) NOT NULL CHECK(line_total=quantity*unit_price-discount AND line_total=taxable_amount+tax_amount), return_policy_snapshot text NOT NULL CHECK(return_policy_snapshot IN ('returnable','non_returnable')), return_policy_reason text, return_window_days_snapshot integer NOT NULL DEFAULT 7 CHECK(return_window_days_snapshot>=0),
- delivered_at timestamptz, return_deadline_exclusive timestamptz, FOREIGN KEY(product_id,variant_id) REFERENCES public.product_variants(product_id,id), UNIQUE(order_id,id), CHECK((delivered_at IS NULL)=(return_deadline_exclusive IS NULL))
+ delivered_at timestamptz, return_deadline_exclusive timestamptz, FOREIGN KEY(product_id,variant_id) REFERENCES public.product_variants(product_id,id), UNIQUE(order_id,id), CHECK(variant_id IS NULL OR product_id IS NOT NULL), CHECK((delivered_at IS NULL)=(return_deadline_exclusive IS NULL)), CHECK(return_deadline_exclusive IS NULL OR return_deadline_exclusive=((date_trunc('day',delivered_at AT TIME ZONE 'Asia/Kolkata')+(return_window_days_snapshot+1)*interval '1 day') AT TIME ZONE 'Asia/Kolkata'))
 );
 CREATE TABLE public.order_status_history(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),order_id uuid NOT NULL REFERENCES public.orders(id),old_status text,new_status text NOT NULL,source text NOT NULL CHECK(source IN ('system','customer','admin','webhook')),actor_id uuid REFERENCES public.profiles(id) ON DELETE SET NULL,note text,created_at timestamptz NOT NULL DEFAULT now());
 CREATE TABLE public.order_item_adjustments(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),order_id uuid NOT NULL REFERENCES public.orders(id),order_item_id uuid,adjustment_type text NOT NULL CHECK(adjustment_type IN ('discount','tax','shipping','exchange','cancellation','other')),amount numeric(12,2) NOT NULL,reason text NOT NULL,created_at timestamptz NOT NULL DEFAULT now(),FOREIGN KEY(order_id,order_item_id) REFERENCES public.order_items(order_id,id));
@@ -53,4 +53,23 @@ GRANT SELECT, INSERT, UPDATE ON TABLE public.inventory_reservations TO service_r
 ALTER TABLE public.checkout_idempotency ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE public.checkout_idempotency FROM PUBLIC, anon, authenticated, service_role;
 GRANT SELECT, INSERT, UPDATE ON TABLE public.checkout_idempotency TO service_role;
+-- Prevent a reservation from pointing to a different sellable item.
+CREATE FUNCTION public.phase1_reservation_identity() RETURNS trigger
+ LANGUAGE plpgsql SECURITY INVOKER SET search_path='' AS $$
+DECLARE item public.order_items%ROWTYPE; stock public.inventory_items%ROWTYPE;
+BEGIN
+ SELECT * INTO item FROM public.order_items WHERE id=NEW.order_item_id;
+ IF NOT FOUND THEN RAISE EXCEPTION 'Missing order item'; END IF;
+ SELECT * INTO stock FROM public.inventory_items WHERE id=NEW.inventory_item_id;
+ IF NOT FOUND OR stock.product_id IS DISTINCT FROM item.product_id OR stock.variant_id IS DISTINCT FROM item.variant_id OR NEW.quantity>item.quantity THEN
+  RAISE EXCEPTION 'Reservation does not match order item';
+ END IF;
+ IF TG_OP='UPDATE' THEN
+  IF NEW.inventory_item_id IS DISTINCT FROM OLD.inventory_item_id OR NEW.order_item_id IS DISTINCT FROM OLD.order_item_id THEN RAISE EXCEPTION 'Reservation identity is immutable'; END IF;
+ END IF;
+ RETURN NEW;
+END $$;
+REVOKE ALL ON FUNCTION public.phase1_reservation_identity() FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.phase1_reservation_identity() TO service_role;
+CREATE TRIGGER phase1_reservation_identity BEFORE INSERT OR UPDATE ON public.inventory_reservations FOR EACH ROW EXECUTE FUNCTION public.phase1_reservation_identity();
 COMMIT;

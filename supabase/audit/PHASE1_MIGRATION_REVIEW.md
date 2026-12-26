@@ -2,6 +2,8 @@
 
 **Status: DRAFT ONLY — NOT APPROVED FOR EXECUTION.** These files have not been applied to any database. Do not run migrations, deploy, merge, or enable checkout on the basis of this review. Existing migrations 001–005 are unchanged.
 
+The follow-up technical review and corrected-draft findings are recorded in [PHASE1_TECHNICAL_REVIEW.md](PHASE1_TECHNICAL_REVIEW.md). The revised draft adds early prerequisites, narrower profile grants, regression guards and indexes. No database execution was performed.
+
 ## Order and scope
 
 | Migration | Scope |

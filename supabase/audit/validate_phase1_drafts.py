@@ -45,3 +45,43 @@ for old,new,key,sku,qty,active in rows:
     assert key.startswith(old+'-') and sku == new+key[len(old):]
 assert all(t in paths[-1].read_text() for t in created)
 print(f"PASS: {len(paths)} draft files, {len(created)} new RLS-enabled tables, 18 unique variants, 64 units. No SQL executed.")
+
+# The exact reviewed SKU/quantity rows, independent of the aggregate assertions.
+expected_quantities = {
+    'ES-SAR-001-RED-FS': 6, 'ES-SAR-001-GRN-FS': 4,
+    **{'ES-KRT-002-ROSE-' + size: qty for size, qty in zip(('XS','S','M','L','XL'),(2,5,7,4,2))},
+    **{'ES-KRT-002-IVR-' + size: qty for size, qty in zip(('XS','S','M','L','XL'),(3,4,6,3,1))},
+    **{'ES-WST-003-BLK-' + size: qty for size, qty in zip(('S','M','L'),(3,5,2))},
+    **{'ES-WST-003-GLD-' + size: qty for size, qty in zip(('S','M','L'),(2,4,1))}
+}
+assert {r[2]: int(r[4]) for r in rows} == expected_quantities
+security = paths[11].read_text()
+assert "GRANT SELECT ON TABLE public.profiles TO service_role;" in security
+assert not re.search(r"GRANT[^;]*\bINSERT\b[^;]*ON TABLE public\.profiles TO service_role", security, re.I)
+assert "GRANT SELECT, INSERT, UPDATE ON TABLE public.customer_id_counter" not in security
+assert "c.id=products.category_id" in security and "p.id=product_images.product_id" in security
+assert "GRANT SELECT ON public.product_images TO anon, authenticated" not in security
+assert "has_any_column_privilege" in paths[13].read_text()
+assert "Migration 004 profile protection regression" in paths[13].read_text()
+assert "return_deadline_exclusive" in paths[6].read_text()
+assert "request_time < item.delivered_at" in paths[6].read_text()
+assert "phase1_cancellation_quantity" in paths[6].read_text()
+assert "phase1_payment_refund_guard" in paths[4].read_text()
+assert "phase1_reservation_identity" in paths[3].read_text()
+assert "phase1_reset_contact_verification" in paths[2].read_text()
+assert "New variant must start with zero legacy stock" in backfill
+assert "phase1_product_sku_readonly" in backfill
+index_names = re.findall(r"CREATE INDEX (p1_fk_\w+) ON", security)
+assert len(index_names) == len(set(index_names)) == 61
+assert all(len(n.encode()) <= 63 for n in index_names)
+print("PASS: exact per-variant opening quantities, targeted draft regression checks, 61 distinct additional FK indexes.")
+
+# Optional purely local parser; this never opens a database connection.
+try:
+    from pglast import parse_sql
+except ImportError:
+    print("SKIP: PostgreSQL grammar parser (pglast) is not installed. No runtime or grammar-validation claim.")
+else:
+    for p in paths:
+        parse_sql(p.read_text())
+    print("PASS: local PostgreSQL statement parsing (not semantic or PL/pgSQL runtime validation).")

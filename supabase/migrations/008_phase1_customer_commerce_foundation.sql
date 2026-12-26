@@ -43,4 +43,15 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.wishlists TO service_role;
 ALTER TABLE public.wishlist_items ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE public.wishlist_items FROM PUBLIC, anon, authenticated, service_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.wishlist_items TO service_role;
+-- A new phone/email value must not inherit the previous verification timestamp.
+CREATE FUNCTION public.phase1_reset_contact_verification() RETURNS trigger
+ LANGUAGE plpgsql SECURITY INVOKER SET search_path='' AS $$
+BEGIN
+ IF NEW.phone IS DISTINCT FROM OLD.phone THEN NEW.phone_verified_at:=NULL; END IF;
+ IF NEW.email IS DISTINCT FROM OLD.email THEN NEW.email_verified_at:=NULL; END IF;
+ RETURN NEW;
+END $$;
+REVOKE ALL ON FUNCTION public.phase1_reset_contact_verification() FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.phase1_reset_contact_verification() TO service_role;
+CREATE TRIGGER phase1_reset_contact_verification BEFORE UPDATE OF phone,email ON public.profiles FOR EACH ROW EXECUTE FUNCTION public.phase1_reset_contact_verification();
 COMMIT;

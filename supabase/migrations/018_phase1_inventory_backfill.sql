@@ -42,10 +42,29 @@ END $$;
 -- Preserve legacy key and stock for compatibility reads; block old stock writes after migration.
 CREATE FUNCTION public.phase1_legacy_stock_readonly() RETURNS trigger LANGUAGE plpgsql SET search_path='' AS $$
 BEGIN
- IF NEW.stock IS DISTINCT FROM OLD.stock THEN RAISE EXCEPTION 'Legacy stock is read-only: use inventory workflow'; END IF;
+ PERFORM 1 FROM public.products WHERE id=NEW.product_id FOR UPDATE;
+ IF EXISTS(SELECT 1 FROM public.inventory_items WHERE product_id=NEW.product_id AND variant_id IS NULL) THEN
+  RAISE EXCEPTION 'Product-level inventory exists; explicitly migrate inventory before adding variants';
+ END IF;
+ IF TG_OP='INSERT' THEN
+  IF NEW.stock<>0 THEN RAISE EXCEPTION 'New variant must start with zero legacy stock'; END IF;
+ ELSE
+  IF NEW.stock IS DISTINCT FROM OLD.stock THEN RAISE EXCEPTION 'Legacy stock is read-only: use inventory workflow'; END IF;
+  IF NEW.product_id IS DISTINCT FROM OLD.product_id OR NEW.sku IS DISTINCT FROM OLD.sku OR NEW.variant_key IS DISTINCT FROM OLD.variant_key OR NEW.legacy_sku IS DISTINCT FROM OLD.legacy_sku THEN RAISE EXCEPTION 'Legacy variant identity is immutable'; END IF;
+ END IF;
  RETURN NEW;
 END $$;
 REVOKE ALL ON FUNCTION public.phase1_legacy_stock_readonly() FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.phase1_legacy_stock_readonly() TO service_role;
-CREATE TRIGGER phase1_legacy_stock_readonly BEFORE UPDATE OF stock ON public.product_variants FOR EACH ROW EXECUTE FUNCTION public.phase1_legacy_stock_readonly();
+CREATE TRIGGER phase1_legacy_stock_readonly BEFORE INSERT OR UPDATE OF stock,sku,product_id,variant_key,legacy_sku ON public.product_variants FOR EACH ROW EXECUTE FUNCTION public.phase1_legacy_stock_readonly();
+-- A parent SKU is stable once issued; an explicit reviewed migration is required to change it.
+CREATE FUNCTION public.phase1_product_sku_readonly() RETURNS trigger
+ LANGUAGE plpgsql SECURITY INVOKER SET search_path='' AS $$
+BEGIN
+ IF NEW.sku IS DISTINCT FROM OLD.sku OR NEW.legacy_sku IS DISTINCT FROM OLD.legacy_sku THEN RAISE EXCEPTION 'Product SKU identity is immutable'; END IF;
+ RETURN NEW;
+END $$;
+REVOKE ALL ON FUNCTION public.phase1_product_sku_readonly() FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.phase1_product_sku_readonly() TO service_role;
+CREATE TRIGGER phase1_product_sku_readonly BEFORE UPDATE OF sku,legacy_sku ON public.products FOR EACH ROW EXECUTE FUNCTION public.phase1_product_sku_readonly();
 COMMIT;

@@ -11,6 +11,9 @@ CREATE UNIQUE INDEX phase1_inventory_product ON public.inventory_items(product_i
 CREATE UNIQUE INDEX phase1_inventory_variant ON public.inventory_items(variant_id) WHERE variant_id IS NOT NULL;
 CREATE OR REPLACE FUNCTION public.phase1_inventory_validate() RETURNS trigger LANGUAGE plpgsql SET search_path='' AS $$
 BEGIN
+ IF TG_OP='UPDATE' THEN
+  IF NEW.product_id IS DISTINCT FROM OLD.product_id OR NEW.variant_id IS DISTINCT FROM OLD.variant_id OR NEW.sku IS DISTINCT FROM OLD.sku THEN RAISE EXCEPTION 'Inventory identity is immutable'; END IF;
+ END IF;
  PERFORM 1 FROM public.products WHERE id=NEW.product_id FOR UPDATE;
  IF NOT FOUND THEN RAISE EXCEPTION 'Unknown product'; END IF;
  IF EXISTS (SELECT 1 FROM public.inventory_items i WHERE i.product_id=NEW.product_id AND i.id<>NEW.id AND (i.variant_id IS NULL)<>(NEW.variant_id IS NULL)) THEN RAISE EXCEPTION 'Mixed inventory levels'; END IF;
