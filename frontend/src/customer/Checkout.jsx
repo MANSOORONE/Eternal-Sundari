@@ -1,9 +1,29 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import useCart from '../hooks/useCart';
+import { createOrderClient, orderEnabled } from '../services/phase1Orders';
+import { cartIdentities } from '../services/phase1Commerce';
+import { getProductById } from '../services/api';
+import { selectVariant } from '../services/variantIdentity';
 
 export default function Checkout() {
   const { items, subtotal, savings, count } = useCart();
+  const [pin, setPin] = useState('');
+  const [method, setMethod] = useState('online');
+  const [quote, setQuote] = useState(null);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const bagKey = JSON.stringify(items.map(i => [i.variantKey, i.quantity]));
+  const preview = quote?.bagKey === bagKey && quote?.pin === pin && quote?.method === method ? quote.data : null;
+  async function estimate() {
+    setBusy(true); setError(''); setQuote(null);
+    try {
+      const lines = await cartIdentities(items, getProductById, selectVariant);
+      const data = await createOrderClient().quote(lines, pin, method);
+      setQuote({ bagKey, pin, method, data });
+    } catch (err) { setError(err.message); }
+    finally { setBusy(false); }
+  }
 
   return (
     <main className="container" style={{ padding: '140px 24px 80px', minHeight: '80vh' }}>
@@ -13,7 +33,7 @@ export default function Checkout() {
 
       <h1 className="section-heading" style={{ marginBottom: '16px' }}>Atelier Checkout</h1>
       <p style={{ color: 'var(--color-text-muted)', marginBottom: '40px' }}>
-        Phase 1 Frontend Foundation: Backend order processing, Razorpay integration, and Cash on Delivery will be connected in subsequent phases.
+        Checkout is currently in development. No order or payment will be submitted from this page.
       </p>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '40px' }}>
@@ -28,7 +48,7 @@ export default function Checkout() {
             <input type="text" placeholder="Address (House/Flat, Street)" style={{ padding: '12px 16px', borderRadius: '8px', border: '1px solid #ddd' }} />
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
               <input type="text" placeholder="City" style={{ padding: '12px 16px', borderRadius: '8px', border: '1px solid #ddd' }} />
-              <input type="text" placeholder="PIN Code" style={{ padding: '12px 16px', borderRadius: '8px', border: '1px solid #ddd' }} />
+              <input type="text" inputMode="numeric" maxLength={6} aria-label="Delivery PIN" value={pin} onChange={e => setPin(e.target.value)} placeholder="PIN Code" style={{ padding: '12px 16px', borderRadius: '8px', border: '1px solid #ddd' }} />
             </div>
           </div>
         </div>
@@ -62,12 +82,29 @@ export default function Checkout() {
             </p>
           )}
 
-          <button
-            className="btn btn-primary"
-            style={{ width: '100%', marginTop: '28px' }}
-            onClick={() => alert('Order processing and payment gateways will be activated in Phase 7.')}
-          >
-            Complete Order (Phase 7 Gateway)
+          {orderEnabled && (
+            <div style={{ marginTop: '24px' }}>
+              <label htmlFor="checkout-method">Payment method (estimate only)</label>
+              <select id="checkout-method" value={method} onChange={e => setMethod(e.target.value)}>
+                <option value="online">Online — test only</option>
+                <option value="cod">Cash on delivery — OTP required</option>
+              </select>
+              <button className="btn btn-primary" type="button" disabled={busy || count === 0 || !/^[0-9]{6}$/.test(pin)}
+                onClick={estimate} style={{ width: '100%', marginTop: '12px' }}>
+                {busy ? 'Checking…' : 'Check delivery and estimate'}
+              </button>
+              {error && <p role="alert">{error}</p>}
+              {preview && <div aria-live="polite" style={{ marginTop: '16px' }}>
+                <p>Items: ₹{preview.subtotal}</p>
+                <p>Delivery: ₹{preview.shipping}</p>
+                <p>COD fee: ₹{preview.cod_fee}</p>
+                <strong>Server estimate: ₹{preview.grand_total}</strong>
+                <p>Subject to final stock, tax and pricing checks.</p>
+              </div>}
+            </div>
+          )}
+          <button className="btn btn-primary" type="button" disabled style={{ width: '100%', marginTop: '28px' }}>
+            Order placement unavailable
           </button>
         </div>
       </div>

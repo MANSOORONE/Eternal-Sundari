@@ -32,3 +32,6 @@ from app.api.v1.admin_access import router as admin_access_router
 api_router.include_router(commerce_router)
 api_router.include_router(phase1_auth_router)
 api_router.include_router(admin_access_router)
+
+from app.api.v1.orders import router as orders_router
+api_router.include_router(orders_router)

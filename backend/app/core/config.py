@@ -28,6 +28,10 @@ class Settings(BaseSettings):
     PHASE1_COMMERCE_RPC_READY: bool = False
     PHASE1_AUTH_PROVIDERS_READY: bool = False
     PHASE1_ADMIN_READY: bool = False
+    PHASE1_ORDER_RPC_READY: bool = False
+    PHASE1_PAYMENT_TEST_READY: bool = False
+    RAZORPAY_WEBHOOK_SECRET: str = ""
+    RAZORPAY_TEST_ACCOUNT_ID: str = ""
 
     # Future integration placeholders (Phase 3 & beyond)
     SUPABASE_URL: str = ""
