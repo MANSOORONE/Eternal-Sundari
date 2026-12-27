@@ -95,11 +95,24 @@ class AuthService:
             raise HTTPException(400, "Unable to create an account with those details.") from None
 
         user = AuthService._user_data(response)
+        session = getattr(response, "session", None)
+        # With email confirmation enabled, Supabase may return an unverified
+        # user or an obfuscated identity for an existing account. Never use
+        # either as authority for a privileged profile write.
+        if session is None or not getattr(session, "access_token", None):
+            return {
+                "message": (
+                    "If confirmation is required, check your email. "
+                    "If you already have an account, sign in with your existing password."
+                ),
+                "customer_id": None,
+                "email_confirmation_required": True,
+            }
         customer_id = AuthService._create_profile(str(user.id), request.full_name, request.phone)
         return {
-            "message": "Account created successfully.",
+            "message": "Account created successfully. You can now sign in.",
             "customer_id": customer_id,
-            "email_confirmation_required": getattr(response, "session", None) is None,
+            "email_confirmation_required": False,
         }
 
     @staticmethod
@@ -120,7 +133,19 @@ class AuthService:
             raise HTTPException(401, "The account has no verified email address.")
 
         user_id = str(user.id)
-        customer_id = AuthService._create_profile(user_id, None, None)
+        # Signup may have deferred profile creation until the first successful
+        # password login. Use metadata only for optional display/contact fields,
+        # never for authorization or verified phone state.
+        metadata = getattr(user, "user_metadata", None)
+        metadata = metadata if isinstance(metadata, dict) else {}
+        def optional_text(key: str, maximum: int) -> str | None:
+            value = metadata.get(key)
+            if isinstance(value, str) and 0 < len(value.strip()) <= maximum:
+                return value.strip()
+            return None
+        customer_id = AuthService._create_profile(
+            user_id, optional_text("full_name", 120), optional_text("phone", 30)
+        )
         profile = AuthService._get_profile(user_id)
         if settings.PHASE1_SCHEMA_READY and profile.get("account_status") != "active":
             raise HTTPException(403, "Account is not active.")

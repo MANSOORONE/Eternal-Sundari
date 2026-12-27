@@ -1,4 +1,3 @@
-
 """Authentication endpoint validation tests."""
 
 from fastapi.testclient import TestClient
@@ -84,9 +83,9 @@ def test_signup_success_with_mocked_supabase(monkeypatch):
 
     result = AuthService.signup(request)
 
-    assert result["customer_id"] == "Cust_999"
+    assert result["customer_id"] is None
     assert result["email_confirmation_required"] is True
-    assert result["message"] == "Account created successfully."
+    assert "check your email" in result["message"]
 
 
 def test_login_success_with_mocked_supabase(monkeypatch):
@@ -180,7 +179,7 @@ def test_signup_handles_supabase_auth_failure(monkeypatch):
 
 def test_signup_reports_profile_setup_failure(monkeypatch):
     fake_user = SimpleNamespace(id="test-user-123")
-    fake_response = SimpleNamespace(user=fake_user, session=None)
+    fake_response = SimpleNamespace(user=fake_user, session=SimpleNamespace(access_token="mock-token"))
     fake_client = SimpleNamespace(
         auth=SimpleNamespace(
             sign_up=lambda credentials: fake_response
