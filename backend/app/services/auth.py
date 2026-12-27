@@ -82,11 +82,18 @@ class AuthService:
 
     @staticmethod
     def signup(request: SignupRequest) -> dict[str, Any]:
+        options = {"data": {"full_name": request.full_name, "phone": request.phone}}
+        try:
+            redirect = settings.email_confirmation_redirect
+        except ValueError:
+            raise HTTPException(503, "Email confirmation redirect is not configured correctly.") from None
+        if redirect:
+            options["email_redirect_to"] = redirect
         try:
             response = AuthService._auth_client().auth.sign_up({
                 "email": str(request.email),
                 "password": request.password,
-                "options": {"data": {"full_name": request.full_name, "phone": request.phone}},
+                "options": options,
             })
         except HTTPException:
             raise

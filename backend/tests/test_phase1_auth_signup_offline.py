@@ -42,6 +42,21 @@ class SignupRegressionTests(unittest.TestCase):
                 self.assertIsNone(result["customer_id"])
                 self.assertTrue(result["email_confirmation_required"])
 
+    def test_configured_redirect_sent_to_provider(self):
+        from app.core.config import settings
+        provider = SimpleNamespace(auth=SimpleNamespace(sign_up=Mock(return_value=SimpleNamespace(user=self.user, session=None))))
+        with patch.object(settings, "AUTH_EMAIL_REDIRECT_URL", "http://localhost:5173/auth-confirm.html"), patch.object(settings, "ENVIRONMENT", "development"), patch.object(self.service, "_auth_client", return_value=provider):
+            self.service.signup(self.request)
+            self.assertEqual(provider.auth.sign_up.call_args.args[0]["options"]["email_redirect_to"], "http://localhost:5173/auth-confirm.html")
+
+    def test_production_refuses_local_redirect_before_provider(self):
+        from app.core.config import settings
+        with patch.object(settings, "AUTH_EMAIL_REDIRECT_URL", "http://localhost:5173/auth-confirm.html"), patch.object(settings, "ENVIRONMENT", "production"), patch.object(self.service, "_auth_client") as provider:
+            with self.assertRaises(HTTPException) as ctx:
+                self.service.signup(self.request)
+            self.assertEqual(ctx.exception.status_code, 503)
+            provider.assert_not_called()
+
     def test_signup_with_session_creates_profile(self):
         provider = SimpleNamespace(auth=SimpleNamespace(sign_up=lambda _: SimpleNamespace(user=self.user, session=self.session)))
         with patch.object(self.service,"_auth_client",return_value=provider), patch.object(self.service,"_create_profile",return_value="Cust_999") as create:

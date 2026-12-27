@@ -1,4 +1,5 @@
 from typing import List, Union
+from urllib.parse import urlsplit
 from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -36,6 +37,7 @@ class Settings(BaseSettings):
     # Future integration placeholders (Phase 3 & beyond)
     SUPABASE_URL: str = ""
     SUPABASE_ANON_KEY: str = ""
+    AUTH_EMAIL_REDIRECT_URL: str = ""
     SUPABASE_SECRET_KEY: str = ""
     RAZORPAY_KEY_ID: str = ""
     RAZORPAY_KEY_SECRET: str = ""
@@ -56,6 +58,23 @@ class Settings(BaseSettings):
         elif isinstance(v, (list, str)):
             return v
         raise ValueError(v)
+
+    @property
+    def email_confirmation_redirect(self) -> str | None:
+        """Only trusted server configuration controls the signup redirect."""
+        url = self.AUTH_EMAIL_REDIRECT_URL.strip()
+        if not url:
+            return None
+        parsed = urlsplit(url)
+        if (not parsed.hostname or parsed.username or parsed.password or parsed.query
+                or parsed.fragment or parsed.path != "/auth-confirm.html"):
+            raise ValueError("Invalid AUTH_EMAIL_REDIRECT_URL")
+        local = parsed.hostname in {"localhost", "127.0.0.1", "::1"}
+        if local and self.ENVIRONMENT.lower() not in {"development", "test"}:
+            raise ValueError("Local confirmation URL is restricted to development/test")
+        if parsed.scheme != "https" and not (parsed.scheme == "http" and local):
+            raise ValueError("Confirmation URL must use HTTPS outside localhost")
+        return url
 
     @property
     def is_supabase_configured(self) -> bool:

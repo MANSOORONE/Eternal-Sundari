@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <title>Email confirmation | Eternal Sundari</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; color: #164b4b; background: #f8f5ee; font: 16px/1.6 system-ui, sans-serif; }
+    main { max-width: 480px; width: 100%; padding: 36px; background: #fff; border: 1px solid #e8e2d8; border-radius: 16px; text-align: center; box-shadow: 0 12px 32px #164b4b12; }
+    h1 { font: 2rem/1.2 Georgia, serif; }
+    p { color: #42575a; }
+    a { display: inline-block; background: #075b59; color: white; border-radius: 24px; padding: 12px 24px; text-decoration: none; margin-top: 12px; }
+    a:focus-visible { outline: 3px solid #bf9258; outline-offset: 4px; }
+  </style>
+</head>
+<body>
+  <main>
+    <p>ETERNAL SUNDARI</p>
+    <h1 id="heading">Email confirmation</h1>
+    <p id="message">Return to your account and sign in. If confirmation is still pending, check your email.</p>
+    <a href="/account">Return to sign in</a>
+  </main>
+  <script>
+    // No token consumption, storage, network requests, or automatic login.
+    // Supabase verifies the link; this page only provides a safe return path.
+    const query = new URLSearchParams(window.location.search);
+    const fragment = new URLSearchParams(window.location.hash.slice(1));
+    const error = query.has('error') || query.has('error_code') || fragment.has('error') || fragment.has('error_code');
+    history.replaceState(null, '', window.location.pathname);
+    if (error) {
+      document.getElementById('heading').textContent = 'Confirmation link unavailable';
+      document.getElementById('message').textContent = 'This link may be expired or already used. Try signing in if your email was confirmed earlier. Otherwise request a fresh confirmation link.';
+    }
+  </script>
+</body>
+</html>
